@@ -55,11 +55,11 @@ input[type=date]{min-height:44px}
 <script>
 (function () {
   "use strict";
-  var APP_VERSION = "2.4.0";   /* 2.4.0 (8 Dec 2026) - HIS WORDS: "sysha kitchen app not fetching location, taking a lot of time to process, so many flaws - fix all things". (1) Location: a quick rough fix at once, then GPS sharpens it for up to 30 s, the accuracy shown as it improves; a refused permission says exactly where to turn it on; a Google Maps link can be pasted instead. (2) A location arriving while he types no longer wipes the note or the form. (3) Photos: made smaller (about 120 KB), sent three at a time, and kept in the phone's big store (IndexedDB) instead of the 5 MB one, where a site with photos could fail to queue. (4) A site saved but not yet sent stays on the list after a refresh. (5) A job the server keeps refusing no longer blocks app updates for ever. */
+  var APP_VERSION = "2.5.0";   /* 2.5.0 (8 Dec 2026) - HIS WORDS: "make provision to add old data, show location pending so that the executive can go to site and upload exact location, executive also has to maintain call log in this app - a proper app for all lead tracking". Lead tracking: (1) Location pending - a filter and a red mark on every lead without a pin; at the site one tap saves the exact location (server S6 setloc). (2) Call log - Call, then "Log the call": what happened, a note, the next follow-up date; every call on the lead, the last one on its card, and "Calls due" for today's follow-ups (server S6 calls). (3) Old data - mapper / owner: "Add old leads" takes rows pasted from Excel or typed (date, name, mobile, address, area, architect, builder, notes, maps link), shows a check table, adds them in one go with their own dates (server S6 import); a single old lead keeps its date from the form. Needs server S6. 2.4.0 - 2.4.0 (8 Dec 2026) - HIS WORDS: "sysha kitchen app not fetching location, taking a lot of time to process, so many flaws - fix all things". (1) Location: a quick rough fix at once, then GPS sharpens it for up to 30 s, the accuracy shown as it improves; a refused permission says exactly where to turn it on; a Google Maps link can be pasted instead. (2) A location arriving while he types no longer wipes the note or the form. (3) Photos: made smaller (about 120 KB), sent three at a time, and kept in the phone's big store (IndexedDB) instead of the 5 MB one, where a site with photos could fail to queue. (4) A site saved but not yet sent stays on the list after a refresh. (5) A job the server keeps refusing no longer blocks app updates for ever. */
   /* the Saysha Site Map web app address (Deploy -> Web app -> URL ending /exec) */
   var API = "https://script.google.com/macros/s/AKfycbylcqcOso5Vb0yXdqOSMGD3BVkpJARoup87NdtPO5V3HWnEjFEnxH587i8f3-1vQfNR/exec";
   var K = "sk_";
-  var S = { user: null, sites: [], visits: [], showroom: [], tab: "sites", srq: "", partners: [], stages: [], view: "list", q: "", filter: "all", here: null, edit: null, vis: null, busy: false, err: "", open: null, sugg: null };
+  var S = { user: null, sites: [], visits: [], showroom: [], calls: [], callOutcomes: [], tab: "sites", srq: "", partners: [], stages: [], view: "list", q: "", filter: "all", here: null, edit: null, vis: null, busy: false, err: "", open: null, sugg: null };
 
   function ls(k, v) { try { if (v === undefined) { var x = localStorage.getItem(K + k); return x ? JSON.parse(x) : null; } if (v === null) localStorage.removeItem(K + k); else localStorage.setItem(K + k, JSON.stringify(v)); } catch (e) { return null; } }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -83,6 +83,13 @@ input[type=date]{min-height:44px}
   function mtr(m) { return m == null ? "" : m < 1000 ? m + " m" : (m / 1000).toFixed(1) + " km"; }
   function mob10(x) { return String(x || "").replace(/\D/g, "").slice(-10); }
   function visitsOf(id) { return (S.visits || []).filter(function (v) { return v.siteId === id; }).sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); }); }
+  /* ---------- 2.5.0 - LEAD TRACKING ---------- */
+  var CALL_OUT = ["Talked", "No answer", "Busy / call later", "Switched off", "Wrong number", "Meeting fixed", "Showroom visit fixed", "Quotation asked", "Not interested", "Order confirmed"];
+  var CALL_NEXT = { "No answer": 1, "Busy / call later": 1, "Switched off": 1, "Talked": 3, "Meeting fixed": 2, "Showroom visit fixed": 2, "Quotation asked": 2 };   /* days to the next call, a suggestion */
+  function callsOf(id) { return (S.calls || []).filter(function (c) { return c.siteId === id; }).sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); }); }
+  function lastCall(id) { return callsOf(id)[0] || null; }
+  function callDue(s) { var c = lastCall(s.id); return !!(c && c.nextDate && String(c.nextDate).slice(0, 10) <= today() && !/Not interested|Wrong number|Order confirmed/.test(c.outcome)); }
+  function noLoc(s) { return !(Number(s.lat) && Number(s.lng)); }
   function missing(s) { var m = []; if (!String(s.architect || "").trim()) m.push("architect"); if (!String(s.builder || "").trim()) m.push("builder"); return m; }
   /* the same client already on the list (by mobile), other than this one */
   function dupOf(e) { var m = mob10(e.mobile); if (m.length !== 10) return null; return S.sites.filter(function (x) { return x.id !== e.id && mob10(x.mobile) === m; })[0] || null; }
@@ -168,6 +175,10 @@ input[type=date]{min-height:44px}
   function phStore(list) { return Promise.all((list || []).map(function (b) { return phPut(b).catch(function () { return b; }); })); }
   function flush() {
     var q = outbox(); if (!q.length || S.flushing) return Promise.resolve();
+    /* 2.5.0 - a call / location the old server (S5) cannot take is parked for 10 minutes at the back of the queue,
+       so the sites, visits and showroom entries behind it still go */
+    var parked = function (j) { return j.parkedAt && Date.now() - j.parkedAt < 600000; };
+    if (parked(q[0])) { if (q.every(parked)) return Promise.resolve(); while (parked(q[0])) q.push(q.shift()); ls("outbox", q); }
     S.flushing = true;
     var job = q[0];
     if (job.sr) {   /* 2.1.0 - a showroom visit waiting to go up */
@@ -179,6 +190,22 @@ input[type=date]{min-height:44px}
       }).catch(function (e) {
         S.flushing = false; var m = String(e && e.message || e);
         if (/who came|give the|needs 10/i.test(m)) { var qq = outbox(); qq.shift(); ls("outbox", qq); S.err = "Showroom visit not saved: " + m; }
+        render();
+      });
+    }
+    if (job.call || job.loc) {   /* 2.5.0 - a call logged, or an exact location */
+      return call(job.call ? "call" : "setloc", job.call ? { call: job.call } : job.loc).then(function (r) {
+        if (!r.ok) throw new Error(r.error || "Not saved");
+        var qq = outbox(); qq.shift(); ls("outbox", qq);
+        if (r.site) upsert(r.site);
+        S.flushing = false; render(); return flush();
+      }).catch(function (e) {
+        S.flushing = false; var m = String(e && e.message || e);
+        if (/Unknown action/i.test(m)) {   /* the server is still S5: keep it on the phone, let the sites behind it go */
+          var qq = outbox(); var j0 = qq.shift(); j0.parkedAt = Date.now(); qq.push(j0); ls("outbox", qq); S.err = "Calls and locations are kept on this phone until the office updates the server (S6).";
+          render(); return flush();
+        }
+        if (/already has a location|not on the list|which lead|what happened/i.test(m)) { var q3 = outbox(); q3.shift(); ls("outbox", q3); S.err = m; }
         render();
       });
     }
@@ -245,12 +272,13 @@ input[type=date]{min-height:44px}
       if (!r.ok && r.mustChange) { S.user.mustChange = true; ls("user", S.user); S.view = "pin"; render(); return; }   /* 1.1.0 */
       if (!r.ok) { if (/wrong name|pin/i.test(r.error || "")) { signOut(); } S.err = r.error || "Could not load"; render(); return; }
       S.sites = r.sites || []; S.visits = r.visits || []; S.showroom = r.showroom || [];
+      S.calls = (r.calls || []).concat(outbox().filter(function (j) { return j.call; }).map(function (j) { return Object.assign({ by: S.user.name }, j.call); })); ls("calls", S.calls); if (r.callOutcomes) S.callOutcomes = r.callOutcomes; S.sv = r.sv || "S5";   /* 2.5.0 */
       outbox().forEach(function (j) { if (j.site && j.site.id && !S.sites.some(function (x) { return x.id === j.site.id; })) S.sites.unshift(Object.assign({ createdAt: new Date().toISOString(), createdBy: S.user.name, _pending: 1 }, j.site)); });   /* 2.4.0 - a site saved here but not sent yet stays on the list */ ls("showroom", S.showroom); S.stages = r.stages || S.stages; S.partners = r.partners || [];
       ls("sites", S.sites); ls("visits", S.visits); ls("stages", S.stages); if (canMap()) ls("partners", S.partners); else ls("partners", null);
       S.err = ""; ls("pulledAt", Date.now()); render();
     }).catch(function () { S.busy = false; S.err = "No signal - showing what this phone already has."; render(); });
   }
-  function signOut() { ["user", "sites", "visits", "showroom", "partners", "pulledAt", "resume"].forEach(function (k) { ls(k, null); }); S.user = null; S.sites = []; S.partners = []; S.view = "list"; render(); }
+  function signOut() { ["user", "sites", "visits", "showroom", "calls", "partners", "pulledAt", "resume"].forEach(function (k) { ls(k, null); }); S.user = null; S.sites = []; S.partners = []; S.view = "list"; render(); }
 
   /* ---------- screens ---------- */
   function top() {
@@ -270,6 +298,8 @@ input[type=date]{min-height:44px}
     var q = S.q.trim().toLowerCase(), me = String(S.user.name).toLowerCase();
     var rows = S.sites.filter(function (s) { if (!q) return true; return [s.client, s.mobile, s.address, s.area, s.architect, s.builder, s.stage].join(" ").toLowerCase().indexOf(q) >= 0; });
     if (S.filter === "missing") rows = rows.filter(function (s) { return missing(s).length; });
+    if (S.filter === "noloc") rows = rows.filter(noLoc);   /* 2.5.0 */
+    if (S.filter === "due") rows = rows.filter(callDue).sort(function (a, b) { return String(lastCall(a.id).nextDate).localeCompare(String(lastCall(b.id).nextDate)); });
     if (S.filter === "mine") rows = rows.filter(function (s) { return String(s.createdBy || "").toLowerCase() === me || visitsOf(s.id).some(function (v) { return String(v.by).toLowerCase() === me; }); });
     if (S.filter === "near" && S.here) rows = rows.map(function (s) { return { s: s, d: dist(S.here, s) }; }).filter(function (o) { return o.d != null; }).sort(function (a, b) { return a.d - b.d; }).map(function (o) { o.s._d = o.d; return o.s; });
     var nMiss = S.sites.filter(function (s) { return missing(s).length; }).length;
@@ -280,7 +310,8 @@ input[type=date]{min-height:44px}
       (ob ? '<div class="note">' + ob + ' site' + (ob > 1 ? 's' : '') + ' waiting to go up - they go as soon as there is signal. <button class="btn sm" data-a="flush">Send now</button></div>' : '') +
       installBar() +
       '<input id="q" placeholder="Search name, mobile, area, architect…" value="' + esc(S.q) + '">' +
-      '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">' + chip("all", "All") + chip("near", "Near me") + chip("missing", "Arch / builder missing (" + nMiss + ")") + chip("mine", "Mine") + '</div>' +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">' + chip("all", "All") + chip("near", "Near me") + chip("missing", "Arch / builder missing (" + nMiss + ")") + chip("mine", "Mine") +
+        chip("noloc", "📍 Location pending (" + S.sites.filter(noLoc).length + ")") + chip("due", "📞 Calls due (" + S.sites.filter(callDue).length + ")") + '</div>' +
       (S.filter === "near" && !S.here ? '<div class="meta" style="margin-top:6px">' + (S.locErr ? esc(S.locErr) : 'Finding where you are…') + '</div>' : '') +
       '<div class="meta" style="margin:8px 2px">' + rows.length + ' of ' + S.sites.length + ' sites</div>';
     if (!rows.length) h += '<div class="empty">' + (S.sites.length ? 'Nothing matches.' : ('No sites yet. Tap "+ New site" to add the first one.')) + '</div>';
@@ -291,12 +322,15 @@ input[type=date]{min-height:44px}
         '<h3>' + esc(s.client || "(no name)") + '</h3>' +
         '<div class="meta">' + esc([s.address, s.area].filter(Boolean).join(", ")) + '</div>' +
         '<div>' + (s.stage ? '<span class="pill">' + esc(s.stage) + '</span>' : '') + (s.architect ? '<span class="pill">Arch: ' + esc(s.architect) + '</span>' : '') + (s.builder ? '<span class="pill">Builder: ' + esc(s.builder) + '</span>' : '') +
-        (missing(s).length ? '<span class="pill warn">Ask: ' + missing(s).join(" & ") + '</span>' : '') + '</div>' +
+        (missing(s).length ? '<span class="pill warn">Ask: ' + missing(s).join(" & ") + '</span>' : '') +
+        (noLoc(s) ? '<span class="pill" style="background:#fee2e2;color:#991b1b">📍 Location pending</span>' : '') + (s._pending ? '<span class="pill">waiting to send</span>' : '') + '</div>' +
+        (function () { var c = lastCall(s.id); return c ? '<div class="meta">📞 ' + esc(dmy(c.at)) + ' · ' + esc(c.outcome) + (c.nextDate ? ' · next ' + esc(dmyD(c.nextDate)) + (callDue(s) ? ' <b style="color:#b91c1c">due</b>' : '') : '') + '</div>' : ''; })() +
         (function () { var vs = visitsOf(s.id); return '<div class="meta">' + esc(dmy(s.createdAt)) + (s.createdBy ? ' · ' + esc(s.createdBy) : '') + ' · ' + (vs.length ? vs.length + ' visit' + (vs.length > 1 ? 's' : '') + ', last ' + esc(dmy(vs[0].at)) : 'no visits yet') + (s._d != null && S.filter === "near" ? ' · <b>' + mtr(s._d) + ' away</b>' : '') + '</div>'; })() +
         '<div style="clear:both"></div></div>';
     }).join("");
     h += '<div style="text-align:center;margin-top:20px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap">' +
       (S.user.role === "admin" ? '<button class="btn ghost sm" data-a="people">People</button>' : '') +
+      (canMap() ? '<button class="btn ghost sm" data-a="oldopen">Add old leads</button>' : '') +   /* 2.5.0 */
       '<button class="btn ghost sm" data-a="chpin">Change PIN</button><button class="btn ghost sm" data-a="signout">Sign out</button></div><div style="text-align:center"><div class="meta" style="margin-top:6px">Version ' + APP_VERSION + '</div></div></div>';
     h += '<button class="btn fab" data-a="new">+ New site</button>';
     return h;
@@ -321,11 +355,19 @@ input[type=date]{min-height:44px}
       '</div>' +
       (ph.length ? '<div class="thumbs">' + ph.map(function (u) { return '<a href="' + esc(u) + '" target="_blank" rel="noopener"><img src="' + esc(u) + '" alt="Site photo" loading="lazy"></a>'; }).join("") + '</div>' : '') +
       '<div class="acts">' +
-      (mob ? '<a class="btn sm" href="tel:' + esc(mob) + '">Call</a><a class="btn sm dk" href="https://wa.me/91' + esc(mob) + '" target="_blank" rel="noopener">WhatsApp</a>' : '') +
+      (mob ? '<a class="btn sm" href="tel:' + esc(mob) + '" data-a="calltel" data-id="' + esc(s.id) + '">Call</a><a class="btn sm dk" href="https://wa.me/91' + esc(mob) + '" target="_blank" rel="noopener">WhatsApp</a>' : '') +
       (ml ? '<a class="btn sm dk" href="' + esc(ml) + '" target="_blank" rel="noopener">Open in Maps</a>' : '') +
       (canEdit(s) ? '<button class="btn sm ghost" data-a="edit" data-id="' + esc(s.id) + '">Edit</button>' : '') +
       '</div>' + (missing(s).length ? '<div class="note" style="margin-top:10px"><b>' + esc(missing(s).join(" and ")) + ' not known yet.</b> Ask at the site and add it with Mark visit.</div>' : '') +
-      '<div style="margin-top:10px"><button class="btn" data-a="visit" data-id="' + esc(s.id) + '" style="width:100%">Mark visit here</button></div></div>' +
+      (noLoc(s) ? '<div class="note warn" style="margin-top:10px"><b>📍 Location pending.</b> Go to the site and tap below while standing there.<div id="locmsg" class="meta"></div><button class="btn sm dk" data-a="setloc" data-id="' + esc(s.id) + '" style="margin-top:6px;width:100%">I am at the site - save the exact location</button></div>'
+        : (canMap() ? '<div class="meta" style="margin-top:8px">Location saved' + (s.acc ? ' (within ' + esc(s.acc) + ' m)' : '') + '. <button class="btn sm ghost" data-a="setloc" data-id="' + esc(s.id) + '">Correct it from here</button><span id="locmsg"></span></div>' : '')) +   /* 2.5.0 */
+      '<div style="margin-top:10px;display:flex;gap:8px"><button class="btn" data-a="visit" data-id="' + esc(s.id) + '" style="flex:1">Mark visit here</button><button class="btn dk" data-a="callopen" data-id="' + esc(s.id) + '" style="flex:1">Log a call</button></div></div>' +
+      (function () {   /* 2.5.0 - the call log, newest first */
+        var cs = callsOf(s.id);
+        return '<div class="card"><h3 style="margin:0 0 6px">Calls (' + cs.length + ')</h3>' + (cs.length ? '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px"><tr><th style="text-align:left;padding:4px">Date</th><th style="text-align:left;padding:4px">What happened</th><th style="text-align:left;padding:4px">Next</th><th style="text-align:left;padding:4px">By</th></tr>' +
+          cs.map(function (c) { return '<tr><td style="padding:4px;border-top:1px solid var(--line);white-space:nowrap">' + esc(dmy(c.at)) + '</td><td style="padding:4px;border-top:1px solid var(--line)"><b>' + esc(c.outcome) + '</b>' + (c.note ? '<div style="white-space:pre-wrap">' + esc(c.note) + '</div>' : '') + '</td><td style="padding:4px;border-top:1px solid var(--line);white-space:nowrap">' + esc(c.nextDate ? dmyD(c.nextDate) : '-') + '</td><td style="padding:4px;border-top:1px solid var(--line)">' + esc(c.by || '') + '</td></tr>'; }).join("") + '</table></div>'
+          : '<div class="meta">No calls logged yet. Call, then tap Log a call.</div>') + '</div>';
+      })() +
       (function () {
         var vs = visitsOf(s.id);
         return '<div class="card"><h3 style="margin:0 0 6px">Visits (' + vs.length + ')</h3>' + (vs.length ? vs.map(function (v) {
@@ -337,6 +379,43 @@ input[type=date]{min-height:44px}
         return '<div class="card"><h3 style="margin:0 0 6px">Showroom visits (' + rs.length + ')</h3>' + rs.map(srLine).join("") + '</div>';
       })() + '</div>';
   }
+  function callScreen() {   /* 2.5.0 */
+    var c = S.callf, s = S.sites.filter(function (x) { return x.id === c.siteId; })[0] || {}, outs = (S.callOutcomes && S.callOutcomes.length ? S.callOutcomes : CALL_OUT);
+    return top() + '<div class="wrap"><button class="btn ghost sm" data-a="callcancel">‹ Back</button><div class="card"><h2 style="margin:0 0 2px">Call: ' + esc(s.client || "") + '</h2><div class="meta">' + esc(s.mobile || "") + ' · call no. ' + (callsOf(s.id).length + 1) + '</div>' +
+      '<label>What happened</label>' + chips("outcome", outs, c.outcome, false).replace(/data-a="chip"/g, 'data-a="cchip"') +
+      '<label for="c_note">Note</label><textarea id="c_note" placeholder="What he said, what he wants, budget, when">' + esc(c.note || "") + '</textarea>' +
+      '<label for="c_next">Next follow-up</label><input id="c_next" type="date" value="' + esc(c.nextDate || "") + '" min="' + today() + '">' +
+      (S.err ? '<div class="note err">' + esc(S.err) + '</div>' : '') +
+      '<div style="margin-top:14px"><button class="btn" data-a="callsave" style="width:100%">Save the call</button></div></div></div>';
+  }
+  /* old leads pasted from Excel / Google Sheets / typed: one lead a line, cells split by tabs (Excel) or commas */
+  var OLD_COLS = ["date", "client", "mobile", "address", "area", "city", "stage", "architect", "builder", "notes", "location"];
+  function oldParse(txt) {
+    var lines = String(txt || "").split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean), out = [], cols = OLD_COLS;
+    if (lines.length && /client|name|mobile/i.test(lines[0]) && !/\d{10}/.test(lines[0].replace(/\D/g, ""))) {   /* a header row names the columns */
+      cols = lines.shift().split(lines[0] && lines[0].indexOf("\t") >= 0 ? "\t" : ",").map(function (h) { h = h.trim().toLowerCase(); return /date/.test(h) ? "date" : /name|client/.test(h) ? "client" : /mob|phone|contact/.test(h) ? "mobile" : /addr|plot|sector|house/.test(h) ? "address" : /area|colony/.test(h) ? "area" : /city/.test(h) ? "city" : /stage/.test(h) ? "stage" : /arch/.test(h) ? "architect" : /build|pmc/.test(h) ? "builder" : /loc|map|link/.test(h) ? "location" : "notes"; });
+    }
+    lines.forEach(function (l) {
+      var urls = []; l = l.replace(/https?:\/\/\S+/g, function (u) { urls.push(u); return "\u0001" + (urls.length - 1) + "\u0001"; });   /* a link's own commas do not split the row */
+      var cells = l.split(l.indexOf("\t") >= 0 ? "\t" : ",").map(function (c0) { return c0.replace(/\u0001(\d+)\u0001/g, function (_, n) { return urls[Number(n)]; }); }), r = {};
+      cells.forEach(function (c0, i) { var v = String(c0 == null ? "" : c0).trim(); if (!v) return; var k = /maps|goo\.gl|^-?\d{1,2}\.\d+\s*,\s*-?\d{1,3}\.\d+$/i.test(v) ? "location" : (cols[i] || "notes"); r[k] = r[k] ? r[k] + ", " + v : v; });   /* a maps link in any cell is the location */
+      var m = mob10(r.mobile), f = locParse(r.location || "");
+      var why = !r.client && !r.address ? "no name or address" : r.mobile && m.length !== 10 ? "mobile not 10 digits" : (m && S.sites.some(function (x) { return mob10(x.mobile) === m; })) ? "already on the list" : (m && out.some(function (o) { return o.mobile === m; })) ? "twice in this paste" : "";
+      out.push({ client: r.client || "", mobile: m, address: r.address || "", area: r.area || "", city: r.city || "Panipat", stage: r.stage || "", architect: r.architect || "", builder: r.builder || "", notes: [r.notes, r.location && !f ? "Location: " + r.location : ""].filter(Boolean).join(" · "), lat: f ? f.lat : "", lng: f ? f.lng : "", oldDate: r.date || "", why: why });
+    });
+    return out;
+  }
+  function oldScreen() {
+    var o = S.old || {}, rows = o.rows || [], good = rows.filter(function (r) { return !r.why; });
+    return top() + '<div class="wrap"><button class="btn ghost sm" data-a="oldcancel">‹ Back</button><div class="card"><h2 style="margin:0 0 4px">Add old leads</h2>' +
+      '<div class="meta">Copy the rows from Excel or Google Sheets and paste them here - one lead a line. Columns in this order (or a first row naming them): <b>date, client, mobile, address, area, city, stage, architect, builder, notes, maps link</b>. A lead whose mobile is already on the list is skipped; nothing is overwritten. Location can be added later at the site (Location pending).</div>' +
+      '<textarea id="old_txt" style="min-height:140px;margin-top:8px" placeholder="15/08/2026, Ramesh Kumar, 9812345678, Plot 12 Sec 13, Huda, Panipat, Plastering, Ar. Gupta, , wants modular kitchen">' + esc(o.txt || "") + '</textarea>' +
+      '<div style="display:flex;gap:8px;margin-top:8px"><button class="btn sm dk" data-a="oldcheck">Check</button>' + (good.length ? '<button class="btn sm" data-a="oldgo">Add ' + good.length + ' lead' + (good.length === 1 ? '' : 's') + '</button>' : '') + '</div>' +
+      (o.msg ? '<div class="note" style="margin-top:8px">' + esc(o.msg) + '</div>' : '') +
+      (rows.length ? '<div style="overflow-x:auto;margin-top:8px"><table style="width:100%;border-collapse:collapse;font-size:12.5px"><tr>' + ["", "Date", "Client", "Mobile", "Address / area", "Architect / builder", "Pin"].map(function (h) { return '<th style="text-align:left;padding:4px;border-bottom:1px solid var(--line)">' + h + '</th>'; }).join("") + '</tr>' +
+        rows.map(function (r) { return '<tr style="' + (r.why ? 'background:#fef2f2' : '') + '"><td style="padding:4px">' + (r.why ? '✕ <span style="color:#991b1b">' + esc(r.why) + '</span>' : '✓') + '</td><td style="padding:4px;white-space:nowrap">' + esc(r.oldDate) + '</td><td style="padding:4px">' + esc(r.client) + '</td><td style="padding:4px">' + esc(r.mobile) + '</td><td style="padding:4px">' + esc([r.address, r.area].filter(Boolean).join(", ")) + '</td><td style="padding:4px">' + esc([r.architect, r.builder].filter(Boolean).join(" / ")) + '</td><td style="padding:4px">' + (r.lat ? '📍' : '-') + '</td></tr>'; }).join("") + '</table></div>' : '') +
+      '</div></div>';
+  }
   function field(id, lab, v, extra) { return '<label for="' + id + '">' + lab + '</label><input id="' + id + '" value="' + esc(v || "") + '"' + (extra || "") + '>'; }
   function form() {
     var e = S.edit;
@@ -346,6 +425,7 @@ input[type=date]{min-height:44px}
     return top() + '<div class="wrap"><button class="btn ghost sm" data-a="cancel">‹ Back</button>' +
       '<div class="card"><h2 style="margin:0 0 4px">' + (e.id ? 'Edit site' : 'New site') + '</h2>' +
       field("f_client", "Client name", e.client) +
+      (!e.id && canMap() ? field("f_oldDate", "Lead date (only for an old lead, else leave empty)", e.oldDate, ' type="date" max="' + today() + '"') : '') +   /* 2.5.0 */
       field("f_mobile", "Mobile (10 digits)", e.mobile, ' inputmode="tel"') + '<div id="dupbox">' + dupBox(e) + '</div>' +
       field("f_address", "Site address (plot, sector)", e.address) +
       '<div class="row"><div>' + field("f_area", "Area / colony", e.area) + '</div><div>' + field("f_city", "City", e.city || "Panipat") + '</div></div>' +
@@ -534,6 +614,8 @@ input[type=date]{min-height:44px}
     else if (S.view === "visit" && S.vis) app.innerHTML = visitScreen();
     else if (S.view === "detail") app.innerHTML = detail();
     else if (S.view === "srform" && S.sr) app.innerHTML = srForm();
+    else if (S.view === "call" && S.callf) app.innerHTML = callScreen();   /* 2.5.0 */
+    else if (S.view === "old" && S.old) app.innerHTML = oldScreen();
     else if (S.tab === "showroom") app.innerHTML = showroomHome();
     else app.innerHTML = list();
     if (keep === "q") { var q = document.getElementById("q"); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }
@@ -556,7 +638,7 @@ input[type=date]{min-height:44px}
 
   function readForm() {
     var e = S.edit, g = function (id) { var x = document.getElementById(id); return x ? x.value : undefined; };
-    ["client", "mobile", "address", "area", "city", "stage", "architect", "builder", "measure", "notes"].forEach(function (k) { var v = g("f_" + k); if (v !== undefined) e[k] = v.trim(); });
+    ["client", "mobile", "address", "area", "city", "stage", "architect", "builder", "measure", "notes", "oldDate"].forEach(function (k) { var v = g("f_" + k); if (v !== undefined) e[k] = v.trim(); });
   }
   /* a phone photo is 3-6 MB; it goes up as a 1280-pixel JPEG of about 200 KB */
   function shrink(file) {
@@ -616,6 +698,51 @@ input[type=date]{min-height:44px}
       return;
     }
     if (a === "flush") { flush(); return; }
+    /* ---- 2.5.0 - lead tracking ---- */
+    if (a === "calltel") { var cid = t.getAttribute("data-id"); setTimeout(function () { S.callf = { id: "C-" + Date.now() + "-" + Math.floor(Math.random() * 900 + 100), siteId: cid, at: new Date().toISOString() }; S.err = ""; S.view = "call"; render(); }, 800); return; }   /* the dialer opens; coming back, the log is waiting */
+    if (a === "callopen") { S.callf = { id: "C-" + Date.now() + "-" + Math.floor(Math.random() * 900 + 100), siteId: t.getAttribute("data-id"), at: new Date().toISOString() }; S.err = ""; S.view = "call"; render(); window.scrollTo(0, 0); return; }
+    if (a === "callcancel") { S.open = S.callf ? S.callf.siteId : S.open; S.callf = null; S.view = "detail"; S.err = ""; render(); return; }
+    if (a === "cchip") {
+      var cf = S.callf; cf.note = (document.getElementById("c_note") || {}).value || cf.note; cf.outcome = t.getAttribute("data-v");
+      var nd = CALL_NEXT[cf.outcome]; var ni = document.getElementById("c_next"); if (ni && ni.value) cf.nextDate = ni.value; else if (nd) cf.nextDate = plusDays(nd); else cf.nextDate = "";
+      render(); return;
+    }
+    if (a === "callsave") {
+      var cs = S.callf; cs.note = (document.getElementById("c_note") || {}).value || ""; cs.nextDate = (document.getElementById("c_next") || {}).value || "";
+      if (!cs.outcome) { S.err = "Tap what happened on the call."; render(); return; }
+      var cj = { id: cs.id, siteId: cs.siteId, at: cs.at, outcome: cs.outcome, note: cs.note.trim(), nextDate: cs.nextDate };
+      var cq = outbox(); cq.push({ call: cj }); ls("outbox", cq);
+      S.calls = (S.calls || []).concat([Object.assign({ by: S.user.name }, cj)]); ls("calls", S.calls);
+      S.open = cs.siteId; S.callf = null; S.view = "detail"; S.err = ""; render(); window.scrollTo(0, 0);
+      toast("Call saved - sending…"); flush().then(function () { if (!outbox().length) toast("Call sent."); });
+      return;
+    }
+    if (a === "setloc") {
+      var lsid = t.getAttribute("data-id"), lm = function (x) { var e = document.getElementById("locmsg"); if (e) e.textContent = x; };
+      t.disabled = true; lm("Finding the exact location - stand still for a few seconds…");
+      locate({ want: 15, limit: 35000, onFix: function (f) { lm("Within " + f.acc + " m - getting more exact…"); } }).then(function (f) {
+        var st = S.sites.filter(function (x) { return x.id === lsid; })[0]; if (!st) return;
+        if (f.acc > 150) { t.disabled = false; lm("Only within " + f.acc + " m - step outside and tap again for an exact pin."); return; }
+        var lq = outbox(); lq.push({ loc: { siteId: lsid, lat: f.lat, lng: f.lng, acc: f.acc } }); ls("outbox", lq);
+        st.lat = f.lat; st.lng = f.lng; st.acc = f.acc; ls("sites", S.sites); render(); toast("Location saved (within " + f.acc + " m) - sending…");
+        flush();
+      }).catch(function (er) { t.disabled = false; lm(er.message); });
+      return;
+    }
+    if (a === "oldopen") { if (!canMap()) return; S.old = { txt: "", rows: [] }; S.view = "old"; render(); window.scrollTo(0, 0); return; }
+    if (a === "oldcancel") { S.old = null; S.view = "list"; render(); return; }
+    if (a === "oldcheck") { S.old.txt = (document.getElementById("old_txt") || {}).value || ""; S.old.rows = oldParse(S.old.txt); S.old.msg = S.old.rows.length ? "" : "Nothing to add - paste the rows first."; render(); return; }
+    if (a === "oldgo") {
+      var good = (S.old.rows || []).filter(function (r) { return !r.why; }).map(function (r, i) { return Object.assign({ id: "SK-" + Date.now() + "-" + i + "-" + Math.floor(Math.random() * 900 + 100) }, r); });
+      if (!good.length) return;
+      t.disabled = true; t.textContent = "Adding…";
+      var chunks = []; for (var ci = 0; ci < good.length; ci += 100) chunks.push(good.slice(ci, ci + 100));
+      var added = 0, skipped = [], pc = Promise.resolve();
+      chunks.forEach(function (ch) { pc = pc.then(function () { return call("import", { sites: ch }).then(function (r) { if (!r.ok) throw new Error(r.error || "Not added"); (r.added || []).forEach(upsert); added += (r.added || []).length; skipped = skipped.concat((r.skipped || []).map(function (x) { return (ch[x.i] && ch[x.i].client || "a row") + ": " + x.why; })); }); }); });
+      pc.then(function () { S.old.rows = []; S.old.msg = added + " old lead" + (added === 1 ? "" : "s") + " added." + (skipped.length ? " Skipped: " + skipped.join("; ") : ""); render(); })
+        .catch(function (er) { S.old.msg = /Unknown action/i.test(String(er && er.message)) ? "The server must be updated to S6 first (the office deploys it). Nothing was added." : "Stopped: " + (er && er.message || "no signal") + ". " + added + " were added - check again; already added ones are skipped."; render(); });
+      return;
+    }
     if (a === "tab") { S.tab = t.getAttribute("data-k"); S.view = "list"; S.err = ""; render(); window.scrollTo(0, 0); return; }
     if (a === "srnew") {
       var from = t.getAttribute("data-from"), p0 = from ? S.showroom.filter(function (x) { return x.id === from; })[0] : null;
@@ -719,7 +846,7 @@ input[type=date]{min-height:44px}
       if (!e.id && dupOf(e) && !e._force) { S.err = "This client is already mapped - open it, mark a visit to it, or tap 'It is a different site'."; render(); return; }   /* 2.0.0 */
       e.mobile = mob;
       if (!e.id) e.id = "SK-" + Date.now() + "-" + Math.floor(Math.random() * 900 + 100);   /* made here, so sending twice never makes two */
-      var site = {}; ["id", "client", "mobile", "address", "area", "city", "lat", "lng", "acc", "stage", "architect", "builder", "measure", "notes", "photos"].forEach(function (k) { if (e[k] !== undefined) site[k] = e[k]; });
+      var site = {}; ["id", "client", "mobile", "address", "area", "city", "lat", "lng", "acc", "stage", "architect", "builder", "measure", "notes", "photos", "oldDate"].forEach(function (k) { if (e[k] !== undefined) site[k] = e[k]; });
       if (e._force) site.force = true;
       t.disabled = true; t.textContent = "Saving…";
       phStore(e._new || []).then(function (refs) {   /* 2.4.0 - the photos into IndexedDB first; the outbox keeps their keys */
@@ -793,7 +920,7 @@ input[type=date]{min-height:44px}
   window.addEventListener("pagehide", keepNow);
 
   /* ---------- start ---------- */
-  S.user = ls("user"); S.sites = ls("sites") || []; S.visits = ls("visits") || []; S.showroom = ls("showroom") || []; S.stages = ls("stages") || []; S.partners = (S.user && canMap()) ? (ls("partners") || []) : [];
+  S.user = ls("user"); S.sites = ls("sites") || []; S.visits = ls("visits") || []; S.showroom = ls("showroom") || []; S.calls = ls("calls") || []; S.stages = ls("stages") || []; S.partners = (S.user && canMap()) ? (ls("partners") || []) : [];
   try { resume(); } catch (e) { }   /* 2.3.0 */
   render();
   if (S.user) { flush().then(pull); }
@@ -806,7 +933,7 @@ input[type=date]{min-height:44px}
     fetch("index.html?v=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (t) {
       var m = String(t).match(/var APP_VERSION = "([0-9.]+)"/);
       if (!m || !newer(m[1], APP_VERSION)) return;
-      if (S.view === "form" || S.view === "visit" || S.view === "srform") return;   /* 2.3.0 - any half-filled form */
+      if (S.view === "form" || S.view === "visit" || S.view === "srform" || S.view === "call" || S.view === "old") return;   /* 2.3.0 - any half-filled form */
       if (S.flushing) return;   /* 2.4.0 - only a send in flight holds the update; items waiting are kept on the phone and go after it (a job the server kept refusing used to block every update for ever) */
       ls("updFrom", APP_VERSION); location.replace("./?u=" + Date.now());
     }).catch(function () { });
