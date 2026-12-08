@@ -56,7 +56,7 @@ input[type=date]{min-height:44px}
 <script>
 (function () {
   "use strict";
-  var APP_VERSION = "2.6.0";   /* 2.6.0 (8 Dec 2026) - HIS WORDS: "build this next, starting with lead status and ownership" + "area wise mapping plan, proper log which area visited which day, executive can make call from this app only, proper call tracking and WhatsApp message, upload quotation, avoid duplicate entry - one search box by name or mobile with suggestions, select if found, add new if not, everything in drop down, if registered earlier auto fetch, a map of which area is mapped and which is pending, site pic upload on every visit". (1) Every lead has a STATUS (New > Contacted > Visited > Showroom > Quote sent > Won / Lost) and an OWNER; drop-downs on the lead, filters by status / owner / area on the list, "My leads". The status moves forward by itself on a call, visit, showroom visit or quotation (server S7). (2) Areas tab: the plan (day, area, who), every area with its leads / pinned / location pending / won, the day log (who visited which area which day, calls, WhatsApp, locations, new leads) and a MAP - pinned leads coloured by status, the pending count per area. (3) Call from the lead: the time away on the call is measured (an estimate - a web app cannot read the phone's call log) and the call log opens by itself on return, even after the phone reloaded the page. WhatsApp: ready messages (intro, after visit, showroom invite, quotation sent, follow-up), edited, opened in WhatsApp - he presses Send there; it is logged. (4) Upload a quotation (PDF or photo) to the lead. (5) One search: name or mobile, suggestions as you type, "Add as new lead" with what was typed; the new-lead form shows a lead already on the list by name or mobile. Area and city are pick-lists of the ones already used. (6) Photos on every visit. Needs server S7 for status / plan / quotation; with S6 they wait on the phone. 2.5.0 (8 Dec 2026) - HIS WORDS: "make provision to add old data, show location pending so that the executive can go to site and upload exact location, executive also has to maintain call log in this app - a proper app for all lead tracking". Lead tracking: (1) Location pending - a filter and a red mark on every lead without a pin; at the site one tap saves the exact location (server S6 setloc). (2) Call log - Call, then "Log the call": what happened, a note, the next follow-up date; every call on the lead, the last one on its card, and "Calls due" for today's follow-ups (server S6 calls). (3) Old data - mapper / owner: "Add old leads" takes rows pasted from Excel or typed (date, name, mobile, address, area, architect, builder, notes, maps link), shows a check table, adds them in one go with their own dates (server S6 import); a single old lead keeps its date from the form. Needs server S6. 2.4.0 - 2.4.0 (8 Dec 2026) - HIS WORDS: "sysha kitchen app not fetching location, taking a lot of time to process, so many flaws - fix all things". (1) Location: a quick rough fix at once, then GPS sharpens it for up to 30 s, the accuracy shown as it improves; a refused permission says exactly where to turn it on; a Google Maps link can be pasted instead. (2) A location arriving while he types no longer wipes the note or the form. (3) Photos: made smaller (about 120 KB), sent three at a time, and kept in the phone's big store (IndexedDB) instead of the 5 MB one, where a site with photos could fail to queue. (4) A site saved but not yet sent stays on the list after a refresh. (5) A job the server keeps refusing no longer blocks app updates for ever. */
+  var APP_VERSION = "2.6.1";   /* 2.6.1 (8 Dec 2026) - HIS WORDS: "apply all suggestion". (1) Give owners in one go (mapper / owner): "Give leads to an owner" shows the leads as a table with ticks (the list filters apply), he picks the owner and confirms - one request for up to 100 leads (server S7 assign). (2) Plan the week: the Areas tab suggests the next 6 working days, areas with the most location-pending leads first, spread over the people who work leads; he changes any row or untick it and adds them in one go. (3) Stage from the photo: on a visit (and a new lead), the first photo is checked by Google's Gemini on the server (his key) and the stage it sees is put in the drop-down with how sure it is - he keeps or changes it. Only the picture is sent. Needs server S7 and the GEMINI_KEY in Script Properties. 2.6.0 (8 Dec 2026) - HIS WORDS: "build this next, starting with lead status and ownership" + "area wise mapping plan, proper log which area visited which day, executive can make call from this app only, proper call tracking and WhatsApp message, upload quotation, avoid duplicate entry - one search box by name or mobile with suggestions, select if found, add new if not, everything in drop down, if registered earlier auto fetch, a map of which area is mapped and which is pending, site pic upload on every visit". (1) Every lead has a STATUS (New > Contacted > Visited > Showroom > Quote sent > Won / Lost) and an OWNER; drop-downs on the lead, filters by status / owner / area on the list, "My leads". The status moves forward by itself on a call, visit, showroom visit or quotation (server S7). (2) Areas tab: the plan (day, area, who), every area with its leads / pinned / location pending / won, the day log (who visited which area which day, calls, WhatsApp, locations, new leads) and a MAP - pinned leads coloured by status, the pending count per area. (3) Call from the lead: the time away on the call is measured (an estimate - a web app cannot read the phone's call log) and the call log opens by itself on return, even after the phone reloaded the page. WhatsApp: ready messages (intro, after visit, showroom invite, quotation sent, follow-up), edited, opened in WhatsApp - he presses Send there; it is logged. (4) Upload a quotation (PDF or photo) to the lead. (5) One search: name or mobile, suggestions as you type, "Add as new lead" with what was typed; the new-lead form shows a lead already on the list by name or mobile. Area and city are pick-lists of the ones already used. (6) Photos on every visit. Needs server S7 for status / plan / quotation; with S6 they wait on the phone. 2.5.0 (8 Dec 2026) - HIS WORDS: "make provision to add old data, show location pending so that the executive can go to site and upload exact location, executive also has to maintain call log in this app - a proper app for all lead tracking". Lead tracking: (1) Location pending - a filter and a red mark on every lead without a pin; at the site one tap saves the exact location (server S6 setloc). (2) Call log - Call, then "Log the call": what happened, a note, the next follow-up date; every call on the lead, the last one on its card, and "Calls due" for today's follow-ups (server S6 calls). (3) Old data - mapper / owner: "Add old leads" takes rows pasted from Excel or typed (date, name, mobile, address, area, architect, builder, notes, maps link), shows a check table, adds them in one go with their own dates (server S6 import); a single old lead keeps its date from the form. Needs server S6. 2.4.0 - 2.4.0 (8 Dec 2026) - HIS WORDS: "sysha kitchen app not fetching location, taking a lot of time to process, so many flaws - fix all things". (1) Location: a quick rough fix at once, then GPS sharpens it for up to 30 s, the accuracy shown as it improves; a refused permission says exactly where to turn it on; a Google Maps link can be pasted instead. (2) A location arriving while he types no longer wipes the note or the form. (3) Photos: made smaller (about 120 KB), sent three at a time, and kept in the phone's big store (IndexedDB) instead of the 5 MB one, where a site with photos could fail to queue. (4) A site saved but not yet sent stays on the list after a refresh. (5) A job the server keeps refusing no longer blocks app updates for ever. */
   /* the Saysha Site Map web app address (Deploy -> Web app -> URL ending /exec) */
   var API = "https://script.google.com/macros/s/AKfycbylcqcOso5Vb0yXdqOSMGD3BVkpJARoup87NdtPO5V3HWnEjFEnxH587i8f3-1vQfNR/exec";
   var K = "sk_";
@@ -126,6 +126,18 @@ input[type=date]{min-height:44px}
     var j = Object.assign({ id: nid("S"), siteId: site.id }, ch), q = outbox(); q.push({ st: j }); ls("outbox", q);
     if (ch.leadStatus !== undefined) site.leadStatus = ch.leadStatus; if (ch.owner !== undefined) site.owner = ch.owner; ls("sites", S.sites);
     render(); flush();
+  }
+  /* 2.6.1 - STAGE FROM THE PHOTO: a suggestion only; he keeps or changes it */
+  function aiStage(b64, box, sel, holder) {
+    var say = function (h) { var e = document.getElementById(box); if (e) e.innerHTML = h; holder._ai = h; };
+    if (!navigator.onLine) { say('<span class="meta">No signal - choose the stage yourself.</span>'); return; }
+    say('<span class="meta">🤖 Looking at the photo for the stage…</span>');
+    call("stage", { b64: b64 }).then(function (r) {
+      if (!r.ok) { say(r.nokey || /Unknown action/i.test(r.error || "") ? '<span class="meta">Stage from photo is not switched on yet - choose the stage yourself.</span>' : '<span class="meta">' + esc(r.error || "No answer") + '</span>'); return; }
+      if (!r.stage) { say('<span class="meta">🤖 Could not tell the stage from this photo - choose it yourself.</span>'); return; }
+      holder.stage = r.stage; var se = document.getElementById(sel); if (se) se.value = r.stage;
+      say('<div class="note" style="margin:6px 0">🤖 Looks like <b>' + esc(r.stage) + '</b> (' + r.sure + '% sure)' + (r.seen ? ' - ' + esc(r.seen) : '') + '. Put in the stage box - change it if it is wrong.</div>');
+    }).catch(function () { say('<span class="meta">No answer - choose the stage yourself.</span>'); });
   }
   function upPlan(p) { var i = (S.plans || []).findIndex(function (x) { return x.id === p.id; }); if (i >= 0) S.plans[i] = Object.assign(S.plans[i], p); else S.plans.push(p); ls("plans", S.plans); }
   function missing(s) { var m = []; if (!String(s.architect || "").trim()) m.push("architect"); if (!String(s.builder || "").trim()) m.push("builder"); return m; }
@@ -366,6 +378,7 @@ input[type=date]{min-height:44px}
       (S.err ? '<div class="note err">' + esc(S.err) + '</div>' : '') +
       (ob ? '<div class="note">' + ob + ' site' + (ob > 1 ? 's' : '') + ' waiting to go up - they go as soon as there is signal. <button class="btn sm" data-a="flush">Send now</button></div>' : '') +
       installBar() +
+      (canMap() && S.sites.some(function (s) { return !ownerOf(s); }) ? '<div class="note">' + S.sites.filter(function (s) { return !ownerOf(s); }).length + ' leads have no owner yet. <button class="btn sm" data-a="asgopen">Give them to someone</button></div>' : '') +
       '<input id="q" type="search" placeholder="Search or add: name or mobile…" autocomplete="off" value="' + esc(S.q) + '">' + qSugg(q, rows) +
       '<div class="row" style="margin-top:8px">' + fSel("fl_st", "Every status", LEAD_ST.map(function (x) { return [x, x + " (" + S.sites.filter(function (s) { return stOf(s) === x; }).length + ")"]; }), S.fst) +
         fSel("fl_own", "Every owner", [["-", "Nobody yet (" + S.sites.filter(function (s) { return !ownerOf(s); }).length + ")"]].concat(teamNames().map(function (n) { return [n, n + " (" + S.sites.filter(function (s) { return ownerOf(s).toLowerCase() === n.toLowerCase(); }).length + ")"]; })), S.fown) +
@@ -391,7 +404,7 @@ input[type=date]{min-height:44px}
     }).join("");
     h += '<div style="text-align:center;margin-top:20px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap">' +
       (S.user.role === "admin" ? '<button class="btn ghost sm" data-a="people">People</button>' : '') +
-      (canMap() ? '<button class="btn ghost sm" data-a="oldopen">Add old leads</button>' : '') +   /* 2.5.0 */
+      (canMap() ? '<button class="btn ghost sm" data-a="oldopen">Add old leads</button><button class="btn ghost sm" data-a="asgopen">Give leads to an owner</button>' : '') +   /* 2.5.0 */
       '<button class="btn ghost sm" data-a="chpin">Change PIN</button><button class="btn ghost sm" data-a="signout">Sign out</button></div><div style="text-align:center"><div class="meta" style="margin-top:6px">Version ' + APP_VERSION + '</div></div></div>';
     h += '<button class="btn fab" data-a="new">+ New lead</button>';
     return h;
@@ -512,7 +525,7 @@ input[type=date]{min-height:44px}
       (canMap() ? '<label for="f_owner">Lead owner</label><select id="f_owner"><option value="">Nobody yet</option>' + teamNames().map(function (n) { return '<option' + (n.toLowerCase() === String(e.owner || "").toLowerCase() ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join("") + '</select>' : '') +
       '<label>Site location</label><div class="meta" id="gpsmsg">' + esc(gps) + '</div><button class="btn sm dk" data-a="gps" style="margin-top:6px">' + (e.lat && e.lng ? 'Take the location again' : 'Use my current location') + '</button>' +
       '<div style="display:flex;gap:6px;margin-top:6px"><input id="f_maplink" placeholder="or paste a Google Maps link" autocomplete="off" style="flex:1"><button type="button" class="btn sm ghost" data-a="maplink">Use link</button></div>' + nearBox(e) +
-      '<label for="f_stage">Stage of work</label><select id="f_stage"><option value=""></option>' + stages.map(function (x) { return '<option' + (x === e.stage ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join("") + '</select>' +
+      '<label for="f_stage">Stage of work</label><div id="f_ai">' + (e._ai || '') + '</div><select id="f_stage"><option value=""></option>' + stages.map(function (x) { return '<option' + (x === e.stage ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join("") + '</select>' +
       '<label for="f_architect">Architect</label><input id="f_architect" data-pick="Architect" autocomplete="off" value="' + esc(e.architect || "") + '"><div id="sg_f_architect"></div>' +
       '<label for="f_builder">Builder / PMC</label><input id="f_builder" data-pick="Builder" autocomplete="off" value="' + esc(e.builder || "") + '"><div id="sg_f_builder"></div>' +
       '<label for="f_measure">Measurements</label><textarea id="f_measure" placeholder="Kitchen size, walls, heights…">' + esc(e.measure || "") + '</textarea>' +
@@ -544,6 +557,40 @@ input[type=date]{min-height:44px}
     ["Quotation sent", "Namaste {name} ji, I have shared the quotation for your kitchen. Please go through it and tell me if you would like any change. - {me}, Saysha Kitchens"],
     ["Follow-up", "Namaste {name} ji, following up on your kitchen / interior plan. Is this a good time to talk for two minutes? - {me}, Saysha Kitchens"]
   ];
+  /* 2.6.1 - GIVE LEADS TO AN OWNER IN ONE GO. The leads are shown first (the list filters apply); he ticks, picks, confirms. */
+  function assignRows() {
+    return S.sites.filter(function (s) { return (!S.fst || stOf(s) === S.fst) && (!S.farea || areaKey(s.area) === S.farea) && (S.fown === "" ? true : S.fown === "-" ? !ownerOf(s) : ownerOf(s).toLowerCase() === S.fown.toLowerCase()); });
+  }
+  function assignScreen() {
+    var A = S.asg, rows = assignRows(), n = rows.filter(function (s) { return A.pick[s.id]; }).length;
+    return top() + '<div class="wrap"><button class="btn ghost sm" data-a="asgcancel">‹ All leads</button><div class="card"><h2 style="margin:0 0 4px">Give leads to an owner</h2>' +
+      '<div class="meta">Showing ' + rows.length + ' lead' + (rows.length === 1 ? '' : 's') + ' (the list filters apply - e.g. owner "Nobody yet", an area). Tick the ones to give, pick the person, then confirm.</div>' +
+      '<div class="row" style="margin-top:8px">' + fSel("fl_own", "Every owner", [["-", "Nobody yet"]].concat(teamNames().map(function (x) { return [x, x]; })), S.fown) + fSel("fl_area", "Every area", areaList().map(function (a) { return [areaKey(a.name), a.name + " (" + a.n + ")"]; }), S.farea) + '</div>' +
+      '<label for="asg_to">Give them to</label><select id="asg_to"><option value="">- choose -</option>' + teamNames().map(function (x) { return '<option' + (x === A.to ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join("") + '<option value="(nobody)"' + (A.to === "(nobody)" ? ' selected' : '') + '>Nobody (take it off)</option></select>' +
+      '<div style="display:flex;gap:8px;margin-top:8px"><button class="btn sm ghost" data-a="asgall">Tick all ' + rows.length + '</button><button class="btn sm ghost" data-a="asgnone">Untick all</button></div>' +
+      (A.msg ? '<div class="note">' + esc(A.msg) + '</div>' : '') +
+      '<button class="btn" data-a="asggo" style="width:100%;margin-top:10px"' + (n && A.to ? '' : ' disabled') + '>' + (A.armed ? 'Tap again: give ' + n + ' lead' + (n === 1 ? '' : 's') + ' to ' + esc(A.to) : 'Give ' + n + ' ticked lead' + (n === 1 ? '' : 's') + (A.to ? ' to ' + esc(A.to) : '')) + '</button>' +
+      '<div style="overflow-x:auto;margin-top:10px"><table class="tb"><tr><th>✓</th><th>Mobile</th><th>Client</th><th>Area</th><th>Status</th><th>Owner now</th></tr>' + rows.slice(0, 500).map(function (s) {
+        return '<tr><td><input type="checkbox" data-asg="' + esc(s.id) + '"' + (A.pick[s.id] ? ' checked' : '') + ' style="width:24px;min-height:24px" aria-label="Pick ' + esc(s.client || "") + '"></td><td>' + esc(s.mobile || "") + '</td><td>' + esc(s.client || "") + '</td><td>' + esc(s.area || "") + '</td><td>' + esc(stOf(s)) + '</td><td>' + esc(ownerOf(s) || "-") + '</td></tr>'; }).join("") + '</table></div></div></div>';
+  }
+  /* 2.6.1 - PLAN THE WEEK: areas with the most leads still without a location first, over the next 6 working days, shared out over the people who work leads (not the owner) */
+  function weekSuggest() {
+    var ppl = (S.team || []).filter(function (p) { return p.role !== "admin"; }).map(function (p) { return p.name; }); if (!ppl.length) ppl = [S.user.name];
+    var planned = {}; (S.plans || []).forEach(function (p) { if (p.date >= today() && p.status === "Planned") planned[areaKey(p.area)] = 1; });
+    var areas = areaRows().filter(function (r) { return r.k !== "-" && (r.pend > 0 || !r.last) && !planned[r.k]; });
+    var days = [], d = 1; while (days.length < 6 && d < 14) { var dt = new Date(Date.now() + d * 86400000); if (dt.getDay() !== 0) days.push(plusDays(d)); d++; }
+    var out = [];
+    areas.slice(0, days.length * ppl.length).forEach(function (r, i) { out.push({ on: true, date: days[Math.floor(i / ppl.length)], area: r.name, person: ppl[i % ppl.length], note: r.pend + " location pending, " + r.n + " lead" + (r.n === 1 ? "" : "s") }); });
+    return out;
+  }
+  function weekBox() {
+    var W = S.week; if (!W) return '<button class="btn sm dk" data-a="weekopen" style="width:100%;margin-top:8px">📅 Plan the week for me</button>';
+    if (!W.length) return '<div class="note">Nothing to suggest - every area with pending locations is already planned.</div>';
+    var ppl = canMap() ? teamNames() : [S.user.name];
+    return '<div class="note" style="margin-top:8px"><b>Suggested week</b> - most pending areas first. Change the day or person, untick what you do not want, then add.</div><div style="overflow-x:auto"><table class="tb"><tr><th>✓</th><th>Day</th><th>Area</th><th>Who</th><th>Why</th></tr>' +
+      W.map(function (w, i) { return '<tr><td><input type="checkbox" data-wk="' + i + '"' + (w.on ? ' checked' : '') + ' style="width:24px;min-height:24px" aria-label="Keep this row"></td><td><input type="date" data-wkd="' + i + '" value="' + esc(w.date) + '" style="min-width:140px"></td><td>' + esc(w.area) + '</td><td><select data-wkp="' + i + '">' + ppl.map(function (n) { return '<option' + (n === w.person ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join("") + '</select></td><td class="meta">' + esc(w.note) + '</td></tr>'; }).join("") + '</table></div>' +
+      '<div style="display:flex;gap:8px;margin-top:8px"><button class="btn sm" data-a="weekgo" style="flex:1">Add ' + W.filter(function (w) { return w.on; }).length + ' to the plan</button><button class="btn sm ghost" data-a="weekno">Close</button></div>';
+  }
   function waFill(tx, s) { return tx.replace(/\{name\}/g, String(s.client || "").split(" ")[0] || "Sir").replace(/\{me\}/g, S.user.name).replace(/\{area\}/g, s.area ? " at " + s.area : ""); }
   function waHref() { var s = S.sites.filter(function (x) { return x.id === S.wa.siteId; })[0] || {}; return "https://wa.me/91" + mob10(s.mobile) + "?text=" + encodeURIComponent(S.wa.text || ""); }
   function waScreen() {
@@ -582,7 +629,7 @@ input[type=date]{min-height:44px}
         '<div><label for="p_area">Area (pick or type)</label><input id="p_area" list="dl_area" autocomplete="off" value="' + esc(pf.area || "") + '">' + dl("dl_area", areaList().map(function (a) { return a.name; })) + '</div></div>' +
         '<label for="p_person">Who goes</label>' + (canMap() ? '<select id="p_person">' + teamNames().map(function (n) { return '<option' + (n === pf.person ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join("") + '</select>' : '<div style="font-weight:600;padding:6px 0">' + esc(S.user.name) + '</div>') +
         '<label for="p_note">Note</label><input id="p_note" value="' + esc(pf.note || "") + '" placeholder="e.g. pin the 6 pending sites, meet Ar. Gupta">' +
-        '<button class="btn" data-a="planadd" style="width:100%;margin-top:10px">Add to plan</button></div>' +
+        '<button class="btn" data-a="planadd" style="width:100%;margin-top:10px">Add to plan</button>' + weekBox() + '</div>' +
       '<div class="card"><h3 style="margin:0 0 6px">The plan (' + up.length + ' coming)</h3>' + (up.length || past.length ? '<div style="overflow-x:auto"><table class="tb"><tr><th>Day</th><th>Area</th><th>Who</th><th></th></tr>' + up.map(pRow).join("") + (past.length ? '<tr><td colspan="4" class="meta" style="padding-top:10px">Earlier</td></tr>' + past.map(pRow).join("") : '') + '</table></div>' : '<div class="meta">Nothing planned yet.</div>') + '</div>' +
       '<div class="card"><h3 style="margin:0 0 6px">Areas - mapped and pending</h3><div class="meta">Tap an area to see its leads. Pending = no exact location yet.</div><button class="btn sm dk" data-a="mapopen" style="margin:8px 0;width:100%">🗺 Open the map</button>' +
         (ar.length ? '<div style="overflow-x:auto"><table class="tb"><tr><th>Area</th><th>Leads</th><th>📍 Pinned</th><th>Pending</th><th>Won</th><th>Last visit</th><th>Next plan</th></tr>' + ar.map(function (r) { return '<tr><td><a href="#" data-a="areago" data-k="' + esc(r.k === "-" ? "" : r.k) + '">' + esc(r.name) + '</a></td><td>' + r.n + '</td><td>' + r.pin + '</td><td' + (r.pend ? ' style="color:#b91c1c;font-weight:700"' : '') + '>' + r.pend + '</td><td>' + r.won + '</td><td style="white-space:nowrap">' + esc(r.last ? dmy(r.last) : "-") + '</td><td style="white-space:nowrap">' + esc(r.next ? dmyD(r.next) : "-") + '</td></tr>'; }).join("") + '</table></div>' : '<div class="meta">No leads yet.</div>') + '</div>' +
@@ -730,7 +777,7 @@ input[type=date]{min-height:44px}
     return top() + '<div class="wrap"><button class="btn ghost sm" data-a="vcancel">‹ Back</button>' +
       '<div class="card"><h2 style="margin:0 0 2px">Visit: ' + esc(s.client || "") + '</h2><div class="meta">' + esc([s.address, s.area].filter(Boolean).join(", ")) + ' · visit no. ' + (visitsOf(s.id).length + 1) + '</div>' +
       '<label>Where you are</label><div class="meta" id="vgps">' + (v.lat ? 'Location taken' + (d != null ? ' - ' + mtr(d) + ' from the site pin' : '') + (d != null && d > 300 ? ' <b>(far from the site - are you at the right site?)</b>' : '') : (v.locErr ? esc(v.locErr) : 'Finding your location…')) + '</div>' +
-      '<label for="v_stage">Stage of work now</label><select id="v_stage"><option value=""></option>' + stages.map(function (x) { return '<option' + (x === (v.stage || s.stage) ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join("") + '</select>' +
+      '<label for="v_stage">Stage of work now</label><div id="v_ai">' + (v._ai || '') + '</div><select id="v_stage"><option value=""></option>' + stages.map(function (x) { return '<option' + (x === (v.stage || s.stage) ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join("") + '</select>' +
       (m.length ? '<div class="note warn" style="margin-top:10px"><b>Please ask at the site:</b> ' + esc(m.join(" and ")) + ' not known yet.' +
         (m.indexOf("architect") >= 0 ? '<label for="f_architect">Architect</label><input id="f_architect" data-pick="Architect" autocomplete="off" value="' + esc(v.architect || "") + '" placeholder="Leave empty if still not known"><div id="sg_f_architect"></div>' : '') +
         (m.indexOf("builder") >= 0 ? '<label for="f_builder">Builder / PMC</label><input id="f_builder" data-pick="Builder" autocomplete="off" value="' + esc(v.builder || "") + '" placeholder="Leave empty if still not known"><div id="sg_f_builder"></div>' : '') + '</div>' : '') +
@@ -794,6 +841,7 @@ input[type=date]{min-height:44px}
     else if (S.view === "call" && S.callf) app.innerHTML = callScreen();   /* 2.5.0 */
     else if (S.view === "old" && S.old) app.innerHTML = oldScreen();
     else if (S.view === "wa" && S.wa) app.innerHTML = waScreen();   /* 2.6.0 */
+    else if (S.view === "asg" && S.asg) app.innerHTML = assignScreen();   /* 2.6.1 */
     else if (S.view === "map") { app.innerHTML = mapScreen(); drawMap(); }
     else if (S.tab === "areas") app.innerHTML = areasHome();
     else if (S.tab === "showroom") app.innerHTML = showroomHome();
@@ -935,6 +983,28 @@ input[type=date]{min-height:44px}
     }
     if (a === "plandone") { var pd = (S.plans || []).filter(function (x) { return x.id === t.getAttribute("data-id"); })[0]; if (!pd) return; var dq = outbox(); dq.push({ plan: { id: pd.id, status: "Done" } }); ls("outbox", dq); upPlan({ id: pd.id, status: "Done" }); render(); flush(); return; }
     if (a === "vdelnew" && S.vis) { grab(); var vk = Number(t.getAttribute("data-k")); S.vis._new = (S.vis._new || []).filter(function (x, i) { return i !== vk; }); render(); return; }
+    if (a === "asgopen") { if (!canMap()) return; S.fown = "-"; S.asg = { pick: {}, to: "" }; S.view = "asg"; render(); window.scrollTo(0, 0); return; }
+    if (a === "asgcancel") { S.asg = null; S.view = "list"; render(); return; }
+    if (a === "asgall") { assignRows().forEach(function (s) { S.asg.pick[s.id] = 1; }); S.asg.armed = 0; render(); return; }
+    if (a === "asgnone") { S.asg.pick = {}; S.asg.armed = 0; render(); return; }
+    if (a === "asggo") {
+      var A = S.asg, ids = assignRows().filter(function (s) { return A.pick[s.id]; }).map(function (s) { return s.id; }); if (!ids.length || !A.to) return;
+      if (!A.armed) { A.armed = 1; render(); return; }
+      var to = A.to === "(nobody)" ? "" : A.to, chunks = []; for (var ci2 = 0; ci2 < ids.length; ci2 += 100) chunks.push(ids.slice(ci2, ci2 + 100));
+      A.armed = 0; A.msg = "Sending…"; render();
+      var done2 = 0, pc2 = Promise.resolve();
+      chunks.forEach(function (ch) { pc2 = pc2.then(function () { return call("assign", { ids: ch, owner: to }).then(function (r) { if (!r.ok) throw new Error(r.error || "Not saved"); (r.sites || []).forEach(upsert); done2 += ch.length; }); }); });
+      pc2.then(function () { A.pick = {}; A.msg = done2 + " lead" + (done2 === 1 ? "" : "s") + " given to " + (to || "nobody") + "."; render(); toast(A.msg); })
+        .catch(function (er) { A.msg = /Unknown action/i.test(String(er && er.message)) ? "The server must be updated to S7 first (Save + Deploy in Apps Script). Nothing was changed." : "Stopped: " + (er && er.message || "no signal") + ". " + done2 + " were given - the rest are still ticked, try again."; render(); });
+      return;
+    }
+    if (a === "weekopen") { S.week = weekSuggest(); render(); return; }
+    if (a === "weekno") { S.week = null; render(); return; }
+    if (a === "weekgo") {
+      var wq = outbox(), nAdd = 0;
+      (S.week || []).forEach(function (w) { if (!w.on || !w.date) return; var pl = { id: nid("P"), date: w.date, area: w.area, person: canMap() ? w.person : S.user.name, note: w.note, status: "Planned" }; wq.push({ plan: pl }); upPlan(Object.assign({ by: S.user.name }, pl)); nAdd++; });
+      ls("outbox", wq); S.week = null; render(); toast(nAdd + " day" + (nAdd === 1 ? "" : "s") + " added to the plan."); flush(); return;
+    }
     if (a === "fclear") { S.fst = ""; S.fown = ""; S.farea = ""; S.filter = "all"; render(); return; }
     if (a === "oldopen") { if (!canMap()) return; S.old = { txt: "", rows: [] }; S.view = "old"; render(); window.scrollTo(0, 0); return; }
     if (a === "oldcancel") { S.old = null; S.view = "list"; render(); return; }
@@ -1087,6 +1157,9 @@ input[type=date]{min-height:44px}
   /* 2.6.0 - the drop-downs, visit photos, the quotation file */
   document.addEventListener("change", function (ev) {
     var t = ev.target, id = t.id;
+    if (t.getAttribute && t.getAttribute("data-asg") && S.asg) { if (t.checked) S.asg.pick[t.getAttribute("data-asg")] = 1; else delete S.asg.pick[t.getAttribute("data-asg")]; S.asg.armed = 0; var y3 = window.scrollY; render(); window.scrollTo(0, y3); return; }   /* 2.6.1 */
+    if (id === "asg_to" && S.asg) { S.asg.to = t.value; S.asg.armed = 0; render(); return; }
+    if (t.getAttribute && S.week) { var wi = t.getAttribute("data-wk"), wd = t.getAttribute("data-wkd"), wp = t.getAttribute("data-wkp"); if (wi != null) { S.week[+wi].on = t.checked; render(); return; } if (wd != null) { S.week[+wd].date = t.value; return; } if (wp != null) { S.week[+wp].person = t.value; return; } }
     if (id === "fl_st") { S.fst = t.value; render(); return; }
     if (id === "fl_own") { S.fown = t.value; render(); return; }
     if (id === "fl_area") { S.farea = t.value; render(); return; }
@@ -1094,7 +1167,7 @@ input[type=date]{min-height:44px}
     if (id === "d_own") { var s2 = siteById(t.getAttribute("data-id")); if (s2) { stJob(s2, { owner: t.value }); toast(t.value ? "Lead given to " + t.value : "Lead owner removed"); } return; }
     if ((id === "v_photo" || id === "v_photo_g") && t.files && t.files.length && S.vis) {
       grab(); var vf = Array.prototype.slice.call(t.files, 0, 12), vv = S.vis;
-      Promise.all(vf.map(shrink)).then(function (arr) { vv._new = (vv._new || []).concat(arr); render(); }).catch(function (e) { S.err = e.message; render(); });
+      Promise.all(vf.map(shrink)).then(function (arr) { var first = !(vv._new || []).length; vv._new = (vv._new || []).concat(arr); render(); if (first && arr[0]) aiStage(arr[0], "v_ai", "v_stage", vv); }).catch(function (e) { S.err = e.message; render(); });   /* 2.6.1 */
       return;
     }
     if (id === "d_file" && t.files && t.files[0]) {
@@ -1117,7 +1190,7 @@ input[type=date]{min-height:44px}
     var t = ev.target; if ((t.id !== "f_photo" && t.id !== "f_photo_g") || !t.files || !t.files.length) return;
     readForm();
     var files = Array.prototype.slice.call(t.files, 0, 12);   /* 2.2.0 - up to 12 from the gallery at a time */
-    Promise.all(files.map(shrink)).then(function (arr) { S.edit._new = (S.edit._new || []).concat(arr); render(); }).catch(function (e) { S.err = e.message; render(); });
+    Promise.all(files.map(shrink)).then(function (arr) { var ed = S.edit, first = !(ed._new || []).length && !photosOf(ed).length; ed._new = (ed._new || []).concat(arr); render(); if (first && arr[0] && !ed.stage) aiStage(arr[0], "f_ai", "f_stage", ed); }).catch(function (e) { S.err = e.message; render(); });   /* 2.6.1 */
   });
   window.addEventListener("online", function () { flush(); });
 
@@ -1188,7 +1261,7 @@ input[type=date]{min-height:44px}
     fetch("index.html?v=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (t) {
       var m = String(t).match(/var APP_VERSION = "([0-9.]+)"/);
       if (!m || !newer(m[1], APP_VERSION)) return;
-      if (S.view === "form" || S.view === "visit" || S.view === "srform" || S.view === "call" || S.view === "old" || S.view === "wa") return;   /* 2.3.0 - any half-filled form */
+      if (S.view === "form" || S.view === "visit" || S.view === "srform" || S.view === "call" || S.view === "old" || S.view === "wa" || S.view === "asg" || S.week) return;   /* 2.3.0 - any half-filled form */
       if (S.flushing) return;   /* 2.4.0 - only a send in flight holds the update; items waiting are kept on the phone and go after it (a job the server kept refusing used to block every update for ever) */
       ls("updFrom", APP_VERSION); location.replace("./?u=" + Date.now());
     }).catch(function () { });
