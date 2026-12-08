@@ -46,6 +46,7 @@ textarea{min-height:90px}
 input[type=date]{min-height:44px}
 .pill.warn{background:#FCEBC8;color:#7A5410}
 .tb{width:100%;border-collapse:collapse;font-size:13px}.tb th{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line);color:var(--muted);font-size:12px;white-space:nowrap}.tb td{padding:6px 4px;border-top:1px solid var(--line);vertical-align:top}.tb a{color:var(--acc);font-weight:600}
+.fpick{position:absolute!important;left:-9999px;top:0;width:1px;height:1px;opacity:0}   /* 2.6.2 - not display:none: some phone browsers will not open a hidden file input */
 .sugg{border:1px solid var(--line);border-radius:10px;margin-top:4px;max-height:220px;overflow:auto;background:#fff}
 .sugg button{display:block;width:100%;text-align:left;min-height:44px;padding:8px 10px;border:0;border-bottom:1px solid var(--line);background:#fff;font-size:15px;color:var(--ink)}
 .sugg button small{color:var(--muted);font-size:12px}
@@ -56,7 +57,7 @@ input[type=date]{min-height:44px}
 <script>
 (function () {
   "use strict";
-  var APP_VERSION = "2.6.1";   /* 2.6.1 (8 Dec 2026) - HIS WORDS: "apply all suggestion". (1) Give owners in one go (mapper / owner): "Give leads to an owner" shows the leads as a table with ticks (the list filters apply), he picks the owner and confirms - one request for up to 100 leads (server S7 assign). (2) Plan the week: the Areas tab suggests the next 6 working days, areas with the most location-pending leads first, spread over the people who work leads; he changes any row or untick it and adds them in one go. (3) Stage from the photo: on a visit (and a new lead), the first photo is checked by Google's Gemini on the server (his key) and the stage it sees is put in the drop-down with how sure it is - he keeps or changes it. Only the picture is sent. Needs server S7 and the GEMINI_KEY in Script Properties. 2.6.0 (8 Dec 2026) - HIS WORDS: "build this next, starting with lead status and ownership" + "area wise mapping plan, proper log which area visited which day, executive can make call from this app only, proper call tracking and WhatsApp message, upload quotation, avoid duplicate entry - one search box by name or mobile with suggestions, select if found, add new if not, everything in drop down, if registered earlier auto fetch, a map of which area is mapped and which is pending, site pic upload on every visit". (1) Every lead has a STATUS (New > Contacted > Visited > Showroom > Quote sent > Won / Lost) and an OWNER; drop-downs on the lead, filters by status / owner / area on the list, "My leads". The status moves forward by itself on a call, visit, showroom visit or quotation (server S7). (2) Areas tab: the plan (day, area, who), every area with its leads / pinned / location pending / won, the day log (who visited which area which day, calls, WhatsApp, locations, new leads) and a MAP - pinned leads coloured by status, the pending count per area. (3) Call from the lead: the time away on the call is measured (an estimate - a web app cannot read the phone's call log) and the call log opens by itself on return, even after the phone reloaded the page. WhatsApp: ready messages (intro, after visit, showroom invite, quotation sent, follow-up), edited, opened in WhatsApp - he presses Send there; it is logged. (4) Upload a quotation (PDF or photo) to the lead. (5) One search: name or mobile, suggestions as you type, "Add as new lead" with what was typed; the new-lead form shows a lead already on the list by name or mobile. Area and city are pick-lists of the ones already used. (6) Photos on every visit. Needs server S7 for status / plan / quotation; with S6 they wait on the phone. 2.5.0 (8 Dec 2026) - HIS WORDS: "make provision to add old data, show location pending so that the executive can go to site and upload exact location, executive also has to maintain call log in this app - a proper app for all lead tracking". Lead tracking: (1) Location pending - a filter and a red mark on every lead without a pin; at the site one tap saves the exact location (server S6 setloc). (2) Call log - Call, then "Log the call": what happened, a note, the next follow-up date; every call on the lead, the last one on its card, and "Calls due" for today's follow-ups (server S6 calls). (3) Old data - mapper / owner: "Add old leads" takes rows pasted from Excel or typed (date, name, mobile, address, area, architect, builder, notes, maps link), shows a check table, adds them in one go with their own dates (server S6 import); a single old lead keeps its date from the form. Needs server S6. 2.4.0 - 2.4.0 (8 Dec 2026) - HIS WORDS: "sysha kitchen app not fetching location, taking a lot of time to process, so many flaws - fix all things". (1) Location: a quick rough fix at once, then GPS sharpens it for up to 30 s, the accuracy shown as it improves; a refused permission says exactly where to turn it on; a Google Maps link can be pasted instead. (2) A location arriving while he types no longer wipes the note or the form. (3) Photos: made smaller (about 120 KB), sent three at a time, and kept in the phone's big store (IndexedDB) instead of the 5 MB one, where a site with photos could fail to queue. (4) A site saved but not yet sent stays on the list after a refresh. (5) A job the server keeps refusing no longer blocks app updates for ever. */
+  var APP_VERSION = "2.6.2";   /* 2.6.2 (8 Dec 2026) - HIS WORDS: "site pic uploading feature is not working, neither it is opening camera to click nor picking from gallery". (1) The photo pickers were display:none inputs opened through their label - a pattern some phone browsers (in-app browsers, MIUI / Samsung builds, older WebViews) do not open; they are now real inputs kept off-screen, and the button also opens them itself, once. (2) A photo the browser cannot read (HEIC from some phones) used to fail with a note at the bottom of the form; it is now read a second way (createImageBitmap) and, if that fails too, a toast says exactly what to change. (3) The lead page has its own "Add site photos" (camera / gallery): the photos go up as a dated visit with the photos, and onto the site. 2.6.1 - 2.6.1 (8 Dec 2026) - HIS WORDS: "apply all suggestion". (1) Give owners in one go (mapper / owner): "Give leads to an owner" shows the leads as a table with ticks (the list filters apply), he picks the owner and confirms - one request for up to 100 leads (server S7 assign). (2) Plan the week: the Areas tab suggests the next 6 working days, areas with the most location-pending leads first, spread over the people who work leads; he changes any row or untick it and adds them in one go. (3) Stage from the photo: on a visit (and a new lead), the first photo is checked by Google's Gemini on the server (his key) and the stage it sees is put in the drop-down with how sure it is - he keeps or changes it. Only the picture is sent. Needs server S7 and the GEMINI_KEY in Script Properties. 2.6.0 (8 Dec 2026) - HIS WORDS: "build this next, starting with lead status and ownership" + "area wise mapping plan, proper log which area visited which day, executive can make call from this app only, proper call tracking and WhatsApp message, upload quotation, avoid duplicate entry - one search box by name or mobile with suggestions, select if found, add new if not, everything in drop down, if registered earlier auto fetch, a map of which area is mapped and which is pending, site pic upload on every visit". (1) Every lead has a STATUS (New > Contacted > Visited > Showroom > Quote sent > Won / Lost) and an OWNER; drop-downs on the lead, filters by status / owner / area on the list, "My leads". The status moves forward by itself on a call, visit, showroom visit or quotation (server S7). (2) Areas tab: the plan (day, area, who), every area with its leads / pinned / location pending / won, the day log (who visited which area which day, calls, WhatsApp, locations, new leads) and a MAP - pinned leads coloured by status, the pending count per area. (3) Call from the lead: the time away on the call is measured (an estimate - a web app cannot read the phone's call log) and the call log opens by itself on return, even after the phone reloaded the page. WhatsApp: ready messages (intro, after visit, showroom invite, quotation sent, follow-up), edited, opened in WhatsApp - he presses Send there; it is logged. (4) Upload a quotation (PDF or photo) to the lead. (5) One search: name or mobile, suggestions as you type, "Add as new lead" with what was typed; the new-lead form shows a lead already on the list by name or mobile. Area and city are pick-lists of the ones already used. (6) Photos on every visit. Needs server S7 for status / plan / quotation; with S6 they wait on the phone. 2.5.0 (8 Dec 2026) - HIS WORDS: "make provision to add old data, show location pending so that the executive can go to site and upload exact location, executive also has to maintain call log in this app - a proper app for all lead tracking". Lead tracking: (1) Location pending - a filter and a red mark on every lead without a pin; at the site one tap saves the exact location (server S6 setloc). (2) Call log - Call, then "Log the call": what happened, a note, the next follow-up date; every call on the lead, the last one on its card, and "Calls due" for today's follow-ups (server S6 calls). (3) Old data - mapper / owner: "Add old leads" takes rows pasted from Excel or typed (date, name, mobile, address, area, architect, builder, notes, maps link), shows a check table, adds them in one go with their own dates (server S6 import); a single old lead keeps its date from the form. Needs server S6. 2.4.0 - 2.4.0 (8 Dec 2026) - HIS WORDS: "sysha kitchen app not fetching location, taking a lot of time to process, so many flaws - fix all things". (1) Location: a quick rough fix at once, then GPS sharpens it for up to 30 s, the accuracy shown as it improves; a refused permission says exactly where to turn it on; a Google Maps link can be pasted instead. (2) A location arriving while he types no longer wipes the note or the form. (3) Photos: made smaller (about 120 KB), sent three at a time, and kept in the phone's big store (IndexedDB) instead of the 5 MB one, where a site with photos could fail to queue. (4) A site saved but not yet sent stays on the list after a refresh. (5) A job the server keeps refusing no longer blocks app updates for ever. */
   /* the Saysha Site Map web app address (Deploy -> Web app -> URL ending /exec) */
   var API = "https://script.google.com/macros/s/AKfycbylcqcOso5Vb0yXdqOSMGD3BVkpJARoup87NdtPO5V3HWnEjFEnxH587i8f3-1vQfNR/exec";
   var K = "sk_";
@@ -274,6 +275,7 @@ input[type=date]{min-height:44px}
         if (!r.ok) throw new Error(r.error || "Visit not saved");
         var qq = outbox(); qq.shift(); ls("outbox", qq);
         var lv = (S.visits || []).filter(function (x) { return x.id === job.visit.id; })[0]; if (lv) { lv.photos = JSON.stringify(job.visit.photoUrls || []); delete lv._n; ls("visits", S.visits); }   /* 2.6.0 */
+        if (!r.site && (job.visit.photoUrls || []).length) { var ls0 = S.sites.filter(function (x) { return x.id === job.visit.siteId; })[0]; if (ls0) { var pa0 = photosOf(ls0); job.visit.photoUrls.forEach(function (u) { if (pa0.indexOf(u) < 0) pa0.push(u); }); ls0.photos = JSON.stringify(pa0); ls("sites", S.sites); } }   /* 2.6.2 */
         if (r.site) upsert(r.site);
         S.flushing = false; render(); return flush();
       }).catch(function (e) {
@@ -447,10 +449,13 @@ input[type=date]{min-height:44px}
       (noLoc(s) ? '<div class="note warn" style="margin-top:10px"><b>📍 Location pending.</b> Go to the site and tap below while standing there.<div id="locmsg" class="meta"></div><button class="btn sm dk" data-a="setloc" data-id="' + esc(s.id) + '" style="margin-top:6px;width:100%">I am at the site - save the exact location</button></div>'
         : (canMap() ? '<div class="meta" style="margin-top:8px">Location saved' + (s.acc ? ' (within ' + esc(s.acc) + ' m)' : '') + '. <button class="btn sm ghost" data-a="setloc" data-id="' + esc(s.id) + '">Correct it from here</button><span id="locmsg"></span></div>' : '')) +   /* 2.5.0 */
       '<div style="margin-top:10px;display:flex;gap:8px"><button class="btn" data-a="visit" data-id="' + esc(s.id) + '" style="flex:1">Mark visit here</button><button class="btn dk" data-a="callopen" data-id="' + esc(s.id) + '" style="flex:1">Log a call</button></div></div>' +
+      '<div class="card"><h3 style="margin:0 0 6px">Site photos (' + ph.length + ')</h3><div class="meta">Every photo goes up with today\u2019s date and your name, and shows on this lead.</div>' +   /* 2.6.2 */
+        '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px"><label class="btn sm dk" style="display:inline-flex;align-items:center;min-height:44px;color:#fff">\ud83d\udcf7 Take site photo<input id="d_photo" data-id="' + esc(s.id) + '" type="file" accept="image/*" capture="environment" class="fpick"></label>' +
+        '<label class="btn sm ghost" style="display:inline-flex;align-items:center;min-height:44px">Pick from gallery<input id="d_photo_g" data-id="' + esc(s.id) + '" type="file" accept="image/*" multiple class="fpick"></label></div></div>' +
       (function () {   /* 2.6.0 - quotations and documents */
         var ds = docsOf(s);
         return '<div class="card"><h3 style="margin:0 0 6px">Quotations (' + ds.length + ')</h3>' + (ds.length ? '<div style="overflow-x:auto"><table class="tb"><tr><th>Date</th><th>File</th><th>By</th></tr>' + ds.slice().reverse().map(function (d) { return '<tr><td>' + esc(dmy(d.at)) + '</td><td>' + (d.url ? '<a href="' + esc(d.url) + '" target="_blank" rel="noopener">' + esc(d.name || "Quotation") + '</a>' : esc(d.name || "") + ' <i>(sending…)</i>') + '</td><td>' + esc(d.by || "") + '</td></tr>'; }).join("") + '</table></div>' : '<div class="meta">No quotation uploaded yet.</div>') +
-          '<label class="btn sm dk" style="display:inline-flex;align-items:center;min-height:44px;color:#fff;margin-top:8px">📄 Upload quotation (PDF or photo)<input id="d_file" data-id="' + esc(s.id) + '" type="file" accept="application/pdf,image/*" style="display:none"></label></div>';
+          '<label class="btn sm dk" style="display:inline-flex;align-items:center;min-height:44px;color:#fff;margin-top:8px">📄 Upload quotation (PDF or photo)<input id="d_file" data-id="' + esc(s.id) + '" type="file" accept="application/pdf,image/*" class="fpick"></label></div>';
       })() +
       (function () {   /* 2.5.0 - the call log, newest first */
         var cs = callsOf(s.id);
@@ -540,8 +545,8 @@ input[type=date]{min-height:44px}
           '<button type="button" data-a="delnew" data-k="' + k + '" aria-label="Remove this photo" style="position:absolute;top:-6px;right:-6px;width:44px;height:44px;border-radius:22px;border:0;background:rgba(17,24,39,.75);color:#fff;font-size:18px;line-height:44px;padding:0">&times;</button></span>'; }).join("") + '</div>' : '') +
       (!ph.length && !nw.length ? '<div class="meta">No photos yet.</div>' : '') +
       '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px">' +
-      '<label class="btn sm dk" style="display:inline-flex;align-items:center;min-height:44px;color:#fff">' + (nw.length ? 'Take another photo' : 'Take photo') + '<input id="f_photo" type="file" accept="image/*" capture="environment" style="display:none"></label>' +
-      '<label class="btn sm ghost" style="display:inline-flex;align-items:center;min-height:44px">Choose from gallery<input id="f_photo_g" type="file" accept="image/*" multiple style="display:none"></label></div>' +
+      '<label class="btn sm dk" style="display:inline-flex;align-items:center;min-height:44px;color:#fff">' + (nw.length ? 'Take another photo' : 'Take photo') + '<input id="f_photo" type="file" accept="image/*" capture="environment" class="fpick"></label>' +
+      '<label class="btn sm ghost" style="display:inline-flex;align-items:center;min-height:44px">Choose from gallery<input id="f_photo_g" type="file" accept="image/*" multiple class="fpick"></label></div>' +
       (S.err ? '<div class="note err">' + esc(S.err) + '</div>' : '') +
       '<div style="margin-top:14px"><button class="btn" data-a="save" style="width:100%">Save site</button></div></div></div>';
   }
@@ -783,7 +788,7 @@ input[type=date]{min-height:44px}
         (m.indexOf("builder") >= 0 ? '<label for="f_builder">Builder / PMC</label><input id="f_builder" data-pick="Builder" autocomplete="off" value="' + esc(v.builder || "") + '" placeholder="Leave empty if still not known"><div id="sg_f_builder"></div>' : '') + '</div>' : '') +
       '<label for="v_note">Note</label><textarea id="v_note" placeholder="Who you met, what was discussed, next step">' + esc(v.note || "") + '</textarea>' +
       '<label>Site photos of this visit</label>' + ((v._new || []).length ? '<div class="thumbs">' + v._new.map(function (b, k) { return '<span style="position:relative;display:inline-block"><img src="data:image/jpeg;base64,' + b + '" alt="Visit photo ' + (k + 1) + '"><button type="button" data-a="vdelnew" data-k="' + k + '" aria-label="Remove this photo" style="position:absolute;top:-6px;right:-6px;width:44px;height:44px;border-radius:22px;border:0;background:rgba(17,24,39,.75);color:#fff;font-size:18px;line-height:44px;padding:0">&times;</button></span>'; }).join("") + '</div>' : '<div class="meta">Take a photo of the work as it is today - every visit.</div>') +
-      '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px"><label class="btn sm dk" style="display:inline-flex;align-items:center;min-height:44px;color:#fff">📷 ' + ((v._new || []).length ? 'Take another' : 'Take photo') + '<input id="v_photo" type="file" accept="image/*" capture="environment" style="display:none"></label><label class="btn sm ghost" style="display:inline-flex;align-items:center;min-height:44px">Gallery<input id="v_photo_g" type="file" accept="image/*" multiple style="display:none"></label></div>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px"><label class="btn sm dk" style="display:inline-flex;align-items:center;min-height:44px;color:#fff">📷 ' + ((v._new || []).length ? 'Take another' : 'Take photo') + '<input id="v_photo" type="file" accept="image/*" capture="environment" class="fpick"></label><label class="btn sm ghost" style="display:inline-flex;align-items:center;min-height:44px">Gallery<input id="v_photo_g" type="file" accept="image/*" multiple class="fpick"></label></div>' +
       (S.err ? '<div class="note err">' + esc(S.err) + '</div>' : '') +
       '<div style="margin-top:14px"><button class="btn" data-a="vsave" style="width:100%">Save visit</button></div></div></div>';
   }
@@ -869,6 +874,9 @@ input[type=date]{min-height:44px}
     ["client", "mobile", "address", "area", "city", "stage", "architect", "builder", "measure", "notes", "oldDate", "owner"].forEach(function (k) { var v = g("f_" + k); if (v !== undefined) e[k] = v.trim(); });
   }
   /* a phone photo is 3-6 MB; it goes up as a 1280-pixel JPEG of about 200 KB */
+  function photoMsg(f) {
+    return /hei[cf]/i.test((f && (f.type || f.name)) || "") ? "This photo is HEIC, which this phone's browser cannot read. iPhone: Settings > Camera > Formats > Most Compatible. Android: camera settings > picture format JPEG. Or use Take photo here." : "That photo could not be read - take it again with Take photo, or pick another.";
+  }
   function shrink(file) {
     return new Promise(function (ok, bad) {
       var img = new Image(), url = URL.createObjectURL(file);
@@ -878,11 +886,26 @@ input[type=date]{min-height:44px}
         c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
         ok(c.toDataURL("image/jpeg", 0.62).split(",")[1]);
       };
-      img.onerror = function () { bad(new Error("That photo could not be read")); };
+      img.onerror = function () {   /* 2.6.2 - a second way to read it, then a message that says what to do */
+        URL.revokeObjectURL(url);
+        if (!window.createImageBitmap) { bad(new Error(photoMsg(file))); return; }
+        createImageBitmap(file).then(function (bm) {
+          var m = 1100, sc = Math.min(1, m / Math.max(bm.width, bm.height)), c = document.createElement("canvas");
+          c.width = Math.round(bm.width * sc); c.height = Math.round(bm.height * sc);
+          c.getContext("2d").drawImage(bm, 0, 0, c.width, c.height); ok(c.toDataURL("image/jpeg", 0.62).split(",")[1]);
+        }).catch(function () { bad(new Error(photoMsg(file))); });
+      };
       img.src = url;
     });
   }
 
+  /* 2.6.2 - a tap on a photo button opens its picker from code too (a browser that ignores the label still gets the click);
+     the label's own default is stopped so the picker never opens twice */
+  document.addEventListener("click", function (ev) {
+    var lb = ev.target.closest && ev.target.closest("label"); if (!lb || ev.target.tagName === "INPUT") return;
+    var inp = lb.querySelector('input[type="file"]'); if (!inp) return;
+    ev.preventDefault(); try { inp.value = ""; } catch (e) { } inp.click();
+  }, true);
   document.addEventListener("click", function (ev) {
     var t = ev.target.closest("[data-a]"); if (!t) return;
     var a = t.getAttribute("data-a");
@@ -1167,7 +1190,18 @@ input[type=date]{min-height:44px}
     if (id === "d_own") { var s2 = siteById(t.getAttribute("data-id")); if (s2) { stJob(s2, { owner: t.value }); toast(t.value ? "Lead given to " + t.value : "Lead owner removed"); } return; }
     if ((id === "v_photo" || id === "v_photo_g") && t.files && t.files.length && S.vis) {
       grab(); var vf = Array.prototype.slice.call(t.files, 0, 12), vv = S.vis;
-      Promise.all(vf.map(shrink)).then(function (arr) { var first = !(vv._new || []).length; vv._new = (vv._new || []).concat(arr); render(); if (first && arr[0]) aiStage(arr[0], "v_ai", "v_stage", vv); }).catch(function (e) { S.err = e.message; render(); });   /* 2.6.1 */
+      Promise.all(vf.map(shrink)).then(function (arr) { var first = !(vv._new || []).length; vv._new = (vv._new || []).concat(arr); render(); if (first && arr[0]) aiStage(arr[0], "v_ai", "v_stage", vv); }).catch(function (e) { S.err = e.message; toast(e.message); render(); });   /* 2.6.1 */
+      return;
+    }
+    if ((id === "d_photo" || id === "d_photo_g") && t.files && t.files.length) {   /* 2.6.2 - photos straight onto the lead, as a dated visit */
+      var dsid = t.getAttribute("data-id"), dfs = Array.prototype.slice.call(t.files, 0, 12);
+      toast("Reading " + dfs.length + " photo" + (dfs.length === 1 ? "" : "s") + "\u2026");
+      Promise.all(dfs.map(shrink)).then(phStore).then(function (refs) {
+        var vid = "V-" + Date.now() + "-" + Math.floor(Math.random() * 900 + 100), at = new Date().toISOString();
+        var q = outbox(); q.push({ visit: { id: vid, siteId: dsid, at: at, note: "Site photos" }, newPhotos: refs }); ls("outbox", q);
+        S.visits = (S.visits || []).concat([{ id: vid, siteId: dsid, at: at, by: S.user.name, note: "Site photos", _n: refs.length }]); ls("visits", S.visits);
+        render(); toast(refs.length + " photo" + (refs.length === 1 ? "" : "s") + " saved - sending\u2026"); flush();
+      }).catch(function (e) { toast(e.message || "Photo not saved"); });
       return;
     }
     if (id === "d_file" && t.files && t.files[0]) {
@@ -1190,7 +1224,8 @@ input[type=date]{min-height:44px}
     var t = ev.target; if ((t.id !== "f_photo" && t.id !== "f_photo_g") || !t.files || !t.files.length) return;
     readForm();
     var files = Array.prototype.slice.call(t.files, 0, 12);   /* 2.2.0 - up to 12 from the gallery at a time */
-    Promise.all(files.map(shrink)).then(function (arr) { var ed = S.edit, first = !(ed._new || []).length && !photosOf(ed).length; ed._new = (ed._new || []).concat(arr); render(); if (first && arr[0] && !ed.stage) aiStage(arr[0], "f_ai", "f_stage", ed); }).catch(function (e) { S.err = e.message; render(); });   /* 2.6.1 */
+    toast("Reading " + files.length + " photo" + (files.length === 1 ? "" : "s") + "\u2026");   /* 2.6.2 */
+    Promise.all(files.map(shrink)).then(function (arr) { var ed = S.edit, first = !(ed._new || []).length && !photosOf(ed).length; ed._new = (ed._new || []).concat(arr); render(); if (first && arr[0] && !ed.stage) aiStage(arr[0], "f_ai", "f_stage", ed); }).catch(function (e) { S.err = e.message; toast(e.message); render(); });   /* 2.6.1 */
   });
   window.addEventListener("online", function () { flush(); });
 
