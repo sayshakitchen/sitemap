@@ -55,7 +55,7 @@ input[type=date]{min-height:44px}
 <script>
 (function () {
   "use strict";
-  var APP_VERSION = "2.3.0";
+  var APP_VERSION = "2.4.0";   /* 2.4.0 (8 Dec 2026) - HIS WORDS: "sysha kitchen app not fetching location, taking a lot of time to process, so many flaws - fix all things". (1) Location: a quick rough fix at once, then GPS sharpens it for up to 30 s, the accuracy shown as it improves; a refused permission says exactly where to turn it on; a Google Maps link can be pasted instead. (2) A location arriving while he types no longer wipes the note or the form. (3) Photos: made smaller (about 120 KB), sent three at a time, and kept in the phone's big store (IndexedDB) instead of the 5 MB one, where a site with photos could fail to queue. (4) A site saved but not yet sent stays on the list after a refresh. (5) A job the server keeps refusing no longer blocks app updates for ever. */
   /* the Saysha Site Map web app address (Deploy -> Web app -> URL ending /exec) */
   var API = "https://script.google.com/macros/s/AKfycbylcqcOso5Vb0yXdqOSMGD3BVkpJARoup87NdtPO5V3HWnEjFEnxH587i8f3-1vQfNR/exec";
   var K = "sk_";
@@ -87,12 +87,49 @@ input[type=date]{min-height:44px}
   /* the same client already on the list (by mobile), other than this one */
   function dupOf(e) { var m = mob10(e.mobile); if (m.length !== 10) return null; return S.sites.filter(function (x) { return x.id !== e.id && mob10(x.mobile) === m; })[0] || null; }
   function nearOf(e, within) { if (!e.lat || !e.lng) return []; return S.sites.filter(function (x) { return x.id !== e.id; }).map(function (x) { return { s: x, d: dist(e, x) }; }).filter(function (o) { return o.d != null && o.d <= within; }).sort(function (a, b) { return a.d - b.d; }); }
-  function locate() {
+  /* 2.4.0 - WHY "LOCATION NOT FOUND". The old call asked once for a high-accuracy fix with no cached
+     answer allowed (maximumAge 0) and gave up after 20 s. Indoors or under a slab a phone's GPS often needs
+     longer, so it failed, and every failure said the same thing - also when the real cause was a refused
+     permission, which no amount of retrying fixes. Now: a rough fix from Wi-Fi / mobile towers comes in a
+     second or two (accepted if under 2 minutes old), and GPS keeps sharpening it for up to 30 s; the best
+     fix wins, it stops early once it is within the wanted accuracy, and each kind of failure says what to do. */
+  function locMsg(e) {
+    var ios = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+    if (e && e.code === 1) return ios
+      ? "Location is blocked for this app. iPhone: Settings > Privacy & Security > Location Services > ON, then Safari Websites (or Chrome) > While Using, and Precise Location ON. Then tap again."
+      : "Location is blocked for this app. Tap the lock or the settings icon beside the address bar > Permissions > Location > Allow (and turn on the phone's Location). Then tap again.";
+    if (e && e.code === 3) return "The phone took too long to find itself - step outside or near a window and tap again, or paste a Google Maps link below.";
+    return "The phone could not find its position - turn on Location (GPS) in the quick settings and tap again, or paste a Google Maps link below.";
+  }
+  function locate(o) {
+    o = o || {};
+    var want = o.want || 30, limit = o.limit || 30000;
     return new Promise(function (ok, bad) {
-      if (!navigator.geolocation) { bad(new Error("This phone cannot give a location.")); return; }
-      navigator.geolocation.getCurrentPosition(function (p) { ok({ lat: Number(p.coords.latitude.toFixed(6)), lng: Number(p.coords.longitude.toFixed(6)), acc: Math.round(p.coords.accuracy || 0) }); },
-        function () { bad(new Error("Location not found - turn on location and try again.")); }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 30000 });
+      if (!navigator.geolocation) { bad(new Error("This phone cannot give a location - paste a Google Maps link instead.")); return; }
+      var best = null, done = false, wid = null, lastErr = null, tm = null;
+      var finish = function () {
+        if (done) return; done = true;
+        try { if (wid != null) navigator.geolocation.clearWatch(wid); } catch (e) { } clearTimeout(tm);
+        if (best) ok(best); else bad(new Error(locMsg(lastErr)));
+      };
+      var take = function (p) {
+        if (done) return;
+        var f = { lat: Number(p.coords.latitude.toFixed(6)), lng: Number(p.coords.longitude.toFixed(6)), acc: Math.round(p.coords.accuracy || 0) };
+        if (!best || f.acc < best.acc) { best = f; try { if (o.onFix) o.onFix(best); } catch (e) { } }
+        if (best.acc <= want) finish();
+      };
+      var fail = function (e) { lastErr = e; if (e && e.code === 1) finish(); };   /* refused: no point waiting */
+      try { navigator.geolocation.getCurrentPosition(take, fail, { enableHighAccuracy: false, timeout: 10000, maximumAge: 120000 }); } catch (e) { }
+      try { wid = navigator.geolocation.watchPosition(take, fail, { enableHighAccuracy: true, timeout: limit, maximumAge: 0 }); } catch (e) { }
+      tm = setTimeout(finish, limit);
     });
+  }
+  /* 2.4.0 - a Google Maps link (or "29.39, 76.97") pasted instead of standing at the site */
+  function locParse(t) {
+    t = String(t || "").trim(); if (!t) return null;
+    var pats = [/!3d(-?\d{1,2}\.\d+)!4d(-?\d{1,3}\.\d+)/, /[?&](?:q|query|destination|ll|daddr)=(?:loc:)?(-?\d{1,2}\.\d+)(?:,|%2C)\s*\+?(-?\d{1,3}\.\d+)/i, /@(-?\d{1,2}\.\d+),\s*(-?\d{1,3}\.\d+)/, /^(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)$/];
+    for (var i = 0; i < pats.length; i++) { var m = t.match(pats[i]); if (m) { var la = Number(m[1]), ln = Number(m[2]); if (Math.abs(la) <= 90 && Math.abs(ln) <= 180 && (la || ln)) return { lat: Number(la.toFixed(6)), lng: Number(ln.toFixed(6)), acc: 0 }; } }
+    return null;
   }
   /* ---------- 2.1.0 - THE SHOWROOM ---------- */
   var WHO = ["Client alone", "Client + Architect", "Architect alone", "Client + Builder", "Builder alone", "Client + Architect + Builder", "Other"];
@@ -113,6 +150,22 @@ input[type=date]{min-height:44px}
 
   /* ---------- the outbox: a save made with no signal waits here and goes when the line is back ---------- */
   function outbox() { return ls("outbox") || []; }
+  /* 2.4.0 - THE PHOTOS WAITING TO GO UP LIVE IN INDEXEDDB. localStorage holds about 5 MB for everything
+     (the list, the visits, the outbox); six photos at ~250 KB as base64 plus the list could fill it, and then a
+     site with photos could not even be queued. The outbox now keeps only a key ("idb:...") per photo. */
+  var _db = null;
+  function idb() {
+    return _db || (_db = new Promise(function (ok, bad) {
+      try { var r = indexedDB.open("sk_photos", 1); r.onupgradeneeded = function () { r.result.createObjectStore("p"); }; r.onsuccess = function () { ok(r.result); }; r.onerror = function () { bad(r.error); }; }
+      catch (e) { bad(e); }
+    }));
+  }
+  function phOp(mode, fn) { return idb().then(function (db) { return new Promise(function (ok, bad) { var tx = db.transaction("p", mode), st = tx.objectStore("p"), req = fn(st); tx.oncomplete = function () { ok(req && req.result); }; tx.onerror = function () { bad(tx.error); }; }); }); }
+  function phPut(b64) { var k = "ph-" + Date.now() + "-" + Math.floor(Math.random() * 1e6); return phOp("readwrite", function (st) { return st.put(b64, k); }).then(function () { return "idb:" + k; }); }
+  function phGet(ref) { return String(ref).indexOf("idb:") === 0 ? phOp("readonly", function (st) { return st.get(ref.slice(4)); }) : Promise.resolve(ref); }
+  function phDel(ref) { if (String(ref).indexOf("idb:") === 0) phOp("readwrite", function (st) { return st.delete(ref.slice(4)); }).catch(function () { }); }
+  /* photos into IndexedDB; if the phone has no IndexedDB (rare), they stay inline as before */
+  function phStore(list) { return Promise.all((list || []).map(function (b) { return phPut(b).catch(function () { return b; }); })); }
   function flush() {
     var q = outbox(); if (!q.length || S.flushing) return Promise.resolve();
     S.flushing = true;
@@ -141,19 +194,25 @@ input[type=date]{min-height:44px}
         render();
       });
     }
-    var p = Promise.resolve(job.site);
-    var pend = (job.newPhotos || []).slice();
-    pend.forEach(function (b64) {
-      p = p.then(function (site) {
-        return call("photo", { b64: b64 }).then(function (r) {
-          if (!r.ok) throw new Error(r.error || "Photo not saved");
-          var a = photosOf(site); a.push(r.url); site.photos = JSON.stringify(a);
-          job.newPhotos.shift(); job.site = site; var qq = outbox(); qq[0] = job; ls("outbox", qq);
-          return site;
-        });
+    /* 2.4.0 - three photos go up at a time (was one after another, a call each); each one done is written
+       to the outbox at once, so a dropped line never sends a photo twice */
+    var pend = (job.newPhotos || []).slice(), site0 = job.site;
+    var sendOne = function (ref) {
+      return phGet(ref).then(function (b64) {
+        if (!b64) return null;   /* already gone from the store: nothing to send */
+        return call("photo", { b64: b64 });
+      }).then(function (r) {
+        if (r && !r.ok) throw new Error(r.error || "Photo not saved");
+        if (r && r.url) { var a = photosOf(site0); a.push(r.url); site0.photos = JSON.stringify(a); }
+        job.newPhotos = (job.newPhotos || []).filter(function (x) { return x !== ref; }); job.site = site0;
+        var qq = outbox(); if (qq.length && ((qq[0].site && qq[0].site.id) === site0.id)) { qq[0] = job; ls("outbox", qq); }
+        phDel(ref);
       });
-    });
-    return p.then(function (site) { return call("save", { site: site }); }).then(function (r) {
+    };
+    var lanes = [], i0 = 0, lane = function () { if (i0 >= pend.length) return Promise.resolve(); var ref = pend[i0++]; return sendOne(ref).then(lane); };
+    for (var k0 = 0; k0 < Math.min(3, pend.length); k0++) lanes.push(lane());
+    S.sending = pend.length ? pend.length + " photo" + (pend.length === 1 ? "" : "s") : "";
+    return Promise.all(lanes).then(function () { S.sending = ""; return call("save", { site: site0 }); }).then(function (r) {
       if (!r.ok && r.dup) {   /* 2.0.0 - someone else mapped this client first: keep his, drop ours */
         var q2 = outbox(); q2.shift(); ls("outbox", q2);
         S.sites = S.sites.filter(function (x) { return x.id !== job.site.id; }); ls("sites", S.sites);
@@ -166,7 +225,7 @@ input[type=date]{min-height:44px}
       S.flushing = false; render();
       return flush();
     }).catch(function (e) {
-      S.flushing = false;
+      S.flushing = false; S.sending = "";
       var m = String(e && e.message || e);
       if (/only|give the|needs 10|too big/i.test(m)) { var qq = outbox(); qq.shift(); ls("outbox", qq); S.err = "Not saved: " + m; render(); return; }
       render();
@@ -185,7 +244,8 @@ input[type=date]{min-height:44px}
       S.busy = false;
       if (!r.ok && r.mustChange) { S.user.mustChange = true; ls("user", S.user); S.view = "pin"; render(); return; }   /* 1.1.0 */
       if (!r.ok) { if (/wrong name|pin/i.test(r.error || "")) { signOut(); } S.err = r.error || "Could not load"; render(); return; }
-      S.sites = r.sites || []; S.visits = r.visits || []; S.showroom = r.showroom || []; ls("showroom", S.showroom); S.stages = r.stages || S.stages; S.partners = r.partners || [];
+      S.sites = r.sites || []; S.visits = r.visits || []; S.showroom = r.showroom || [];
+      outbox().forEach(function (j) { if (j.site && j.site.id && !S.sites.some(function (x) { return x.id === j.site.id; })) S.sites.unshift(Object.assign({ createdAt: new Date().toISOString(), createdBy: S.user.name, _pending: 1 }, j.site)); });   /* 2.4.0 - a site saved here but not sent yet stays on the list */ ls("showroom", S.showroom); S.stages = r.stages || S.stages; S.partners = r.partners || [];
       ls("sites", S.sites); ls("visits", S.visits); ls("stages", S.stages); if (canMap()) ls("partners", S.partners); else ls("partners", null);
       S.err = ""; ls("pulledAt", Date.now()); render();
     }).catch(function () { S.busy = false; S.err = "No signal - showing what this phone already has."; render(); });
@@ -194,7 +254,7 @@ input[type=date]{min-height:44px}
 
   /* ---------- screens ---------- */
   function top() {
-    return '<div class="top"><img src="logo.png" alt="Saysha"><div><div class="sub">Site Map' + (S.user ? ' · ' + esc(S.user.name) : '') + '</div></div><div class="sp"></div>' +
+    return '<div class="top"><img src="logo.png" alt="Saysha"><div><div class="sub">Site Map' + (S.user ? ' · ' + esc(S.user.name) : '') + ' · v' + APP_VERSION + (S.sending ? ' · sending ' + esc(S.sending) : '') + '</div></div><div class="sp"></div>'   /* 2.4.0 - the version on top (his rule: every app), and the photos going up */ +
       (S.user ? '<button class="btn sm" data-a="refresh">' + (S.busy ? 'Loading…' : 'Refresh') + '</button>' : '') + '</div>';
   }
   function signIn() {
@@ -289,7 +349,8 @@ input[type=date]{min-height:44px}
       field("f_mobile", "Mobile (10 digits)", e.mobile, ' inputmode="tel"') + '<div id="dupbox">' + dupBox(e) + '</div>' +
       field("f_address", "Site address (plot, sector)", e.address) +
       '<div class="row"><div>' + field("f_area", "Area / colony", e.area) + '</div><div>' + field("f_city", "City", e.city || "Panipat") + '</div></div>' +
-      '<label>Site location</label><div class="meta" id="gpsmsg">' + esc(gps) + '</div><button class="btn sm dk" data-a="gps" style="margin-top:6px">Use my current location</button>' + nearBox(e) +
+      '<label>Site location</label><div class="meta" id="gpsmsg">' + esc(gps) + '</div><button class="btn sm dk" data-a="gps" style="margin-top:6px">' + (e.lat && e.lng ? 'Take the location again' : 'Use my current location') + '</button>' +
+      '<div style="display:flex;gap:6px;margin-top:6px"><input id="f_maplink" placeholder="or paste a Google Maps link" autocomplete="off" style="flex:1"><button type="button" class="btn sm ghost" data-a="maplink">Use link</button></div>' + nearBox(e) +
       '<label for="f_stage">Stage of work</label><select id="f_stage"><option value=""></option>' + stages.map(function (x) { return '<option' + (x === e.stage ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join("") + '</select>' +
       '<label for="f_architect">Architect</label><input id="f_architect" data-pick="Architect" autocomplete="off" value="' + esc(e.architect || "") + '"><div id="sg_f_architect"></div>' +
       '<label for="f_builder">Builder / PMC</label><input id="f_builder" data-pick="Builder" autocomplete="off" value="' + esc(e.builder || "") + '"><div id="sg_f_builder"></div>' +
@@ -502,10 +563,10 @@ input[type=date]{min-height:44px}
     return new Promise(function (ok, bad) {
       var img = new Image(), url = URL.createObjectURL(file);
       img.onload = function () {
-        var m = 1280, w = img.naturalWidth, h = img.naturalHeight, sc = Math.min(1, m / Math.max(w, h));
+        var m = 1100, w = img.naturalWidth, h = img.naturalHeight, sc = Math.min(1, m / Math.max(w, h));   /* 2.4.0 - was 1280 / 0.72: about half the bytes, a site photo still reads clearly */
         var c = document.createElement("canvas"); c.width = Math.round(w * sc); c.height = Math.round(h * sc);
         c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
-        ok(c.toDataURL("image/jpeg", 0.72).split(",")[1]);
+        ok(c.toDataURL("image/jpeg", 0.62).split(",")[1]);
       };
       img.onerror = function () { bad(new Error("That photo could not be read")); };
       img.src = url;
@@ -593,7 +654,7 @@ input[type=date]{min-height:44px}
     }
     if (a === "filter") {
       S.filter = t.getAttribute("data-k"); S.locErr = "";
-      if (S.filter === "near") { S.here = null; locate().then(function (p) { S.here = p; render(); }).catch(function (e) { S.locErr = e.message; render(); }); }
+      if (S.filter === "near") { S.here = null; locate({ want: 60, limit: 20000 }).then(function (p) { S.here = p; render(); }).catch(function (e) { S.locErr = e.message; render(); }); }
       render(); return;
     }
     if (a === "install") { if (instEvt) { instEvt.prompt(); instEvt.userChoice.then(function () { instEvt = null; render(); }); } return; }
@@ -604,7 +665,8 @@ input[type=date]{min-height:44px}
       S.backTo = S.view === "form" ? "form" : "detail";
       S.vis = { id: "V-" + Date.now() + "-" + Math.floor(Math.random() * 900 + 100), siteId: t.getAttribute("data-id"), at: new Date().toISOString() };
       S.err = ""; S.view = "visit"; render(); window.scrollTo(0, 0);
-      var vv = S.vis; locate().then(function (p) { if (S.vis === vv) { vv.lat = p.lat; vv.lng = p.lng; vv.acc = p.acc; render(); } }).catch(function (e) { if (S.vis === vv) { vv.locErr = e.message + " The visit can still be saved."; render(); } });
+      var vv = S.vis, vkeep = function () { try { grab(); } catch (e) { } };   /* 2.4.0 - the note typed while it searched is kept */
+      locate({ want: 40, onFix: function (f) { var vg = document.getElementById("vgps"); if (vg && S.vis === vv) vg.textContent = "Found within " + f.acc + " m - getting more exact…"; } }).then(function (p) { if (S.vis === vv) { vkeep(); vv.lat = p.lat; vv.lng = p.lng; vv.acc = p.acc; render(); } }).catch(function (e) { if (S.vis === vv) { vv.locErr = e.message + " The visit can still be saved."; render(); } });
       return;
     }
     if (a === "vcancel") { S.view = S.backTo === "form" && S.edit ? "form" : "detail"; if (S.view === "detail") S.open = S.vis.siteId; S.vis = null; S.err = ""; render(); return; }
@@ -631,11 +693,21 @@ input[type=date]{min-height:44px}
     if (a === "pick") { var inp = document.getElementById(t.getAttribute("data-for")); inp.value = t.getAttribute("data-v"); document.getElementById("sg_" + inp.id).innerHTML = ""; return; }
     if (a === "gps") {
       readForm();
-      var msg = document.getElementById("gpsmsg"); if (msg) msg.textContent = "Finding the location…";
-      if (!navigator.geolocation) { if (msg) msg.textContent = "This phone cannot give a location."; return; }
-      navigator.geolocation.getCurrentPosition(function (p) {
-        S.edit.lat = Number(p.coords.latitude.toFixed(6)); S.edit.lng = Number(p.coords.longitude.toFixed(6)); S.edit.acc = Math.round(p.coords.accuracy || 0); render();   /* 2.0.0 - nearBox shows sites already mapped here */
-      }, function () { if (msg) msg.textContent = "Location not found - turn on location and try again."; }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+      var ed = S.edit, say = function (t2) { var m2 = document.getElementById("gpsmsg"); if (m2) m2.textContent = t2; };
+      say("Finding the location…"); t.disabled = true;
+      locate({ want: 25, onFix: function (f) { say("Found within " + f.acc + " m - getting more exact…"); } }).then(function (f) {
+        if (S.edit !== ed) return;
+        readForm();   /* 2.4.0 - whatever he typed while it was searching is kept */
+        ed.lat = f.lat; ed.lng = f.lng; ed.acc = f.acc; render();   /* 2.0.0 - nearBox shows sites already mapped here */
+        if (f.acc > 100) toast("Location taken within " + f.acc + " m - tap again outside for a closer one.");
+      }).catch(function (er) { if (S.edit === ed) { say(er.message); var b2 = document.querySelector('[data-a="gps"]'); if (b2) b2.disabled = false; } });
+      return;
+    }
+    if (a === "maplink") {   /* 2.4.0 */
+      readForm();
+      var li = document.getElementById("f_maplink"), f2 = locParse(li && li.value);
+      if (!f2) { var m3 = document.getElementById("gpsmsg"); if (m3) m3.textContent = /goo\.gl|maps\.app/i.test(li && li.value || "") ? "A short maps.app.goo.gl link has no position in it - open it, then copy the long link from the address bar, or the numbers shown in the pin." : "That is not a Google Maps link or a lat, lng pair."; return; }
+      S.edit.lat = f2.lat; S.edit.lng = f2.lng; S.edit.acc = 0; render(); toast("Location set from the link.");
       return;
     }
     if (a === "save") {
@@ -649,13 +721,17 @@ input[type=date]{min-height:44px}
       if (!e.id) e.id = "SK-" + Date.now() + "-" + Math.floor(Math.random() * 900 + 100);   /* made here, so sending twice never makes two */
       var site = {}; ["id", "client", "mobile", "address", "area", "city", "lat", "lng", "acc", "stage", "architect", "builder", "measure", "notes", "photos"].forEach(function (k) { if (e[k] !== undefined) site[k] = e[k]; });
       if (e._force) site.force = true;
-      var q = outbox(); q.push({ site: site, newPhotos: e._new || [] });
-      if (!ls("outbox", q) && outbox().length !== q.length) { S.err = "This phone is out of space - send the waiting sites first."; render(); return; }
-      var shown = Object.assign({ createdAt: e.createdAt || new Date().toISOString(), createdBy: e.createdBy || S.user.name }, site);
-      upsert(shown);
-      S.edit = null; S.err = ""; S.open = site.id; S.view = "detail"; render();
-      toast("Saved - sending…");
-      flush().then(function () { if (!outbox().length) toast("Site sent."); });
+      t.disabled = true; t.textContent = "Saving…";
+      phStore(e._new || []).then(function (refs) {   /* 2.4.0 - the photos into IndexedDB first; the outbox keeps their keys */
+        var q = outbox(); q.push({ site: site, newPhotos: refs });
+        ls("outbox", q);
+        if (outbox().length !== q.length) { t.disabled = false; t.textContent = "Save site"; S.err = "This phone is out of space - send the waiting sites first."; render(); return; }
+        var shown = Object.assign({ createdAt: e.createdAt || new Date().toISOString(), createdBy: e.createdBy || S.user.name, _pending: 1 }, site);
+        upsert(shown);
+        S.edit = null; S.err = ""; S.open = site.id; S.view = "detail"; try { localStorage.removeItem(K + "resume"); } catch (x) { } render();
+        toast(refs.length ? "Saved - sending " + refs.length + " photo" + (refs.length === 1 ? "" : "s") + "…" : "Saved - sending…");
+        flush().then(function () { if (!outbox().length) toast("Site sent."); });
+      });
       return;
     }
   });
@@ -730,7 +806,8 @@ input[type=date]{min-height:44px}
     fetch("index.html?v=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (t) {
       var m = String(t).match(/var APP_VERSION = "([0-9.]+)"/);
       if (!m || !newer(m[1], APP_VERSION)) return;
-      if (S.view === "form" || S.view === "visit" || S.view === "srform" || outbox().length) return;   /* 2.3.0 - any half-filled form */
+      if (S.view === "form" || S.view === "visit" || S.view === "srform") return;   /* 2.3.0 - any half-filled form */
+      if (S.flushing) return;   /* 2.4.0 - only a send in flight holds the update; items waiting are kept on the phone and go after it (a job the server kept refusing used to block every update for ever) */
       ls("updFrom", APP_VERSION); location.replace("./?u=" + Date.now());
     }).catch(function () { });
   }
