@@ -45,6 +45,7 @@ textarea{min-height:90px}
 .pill.ok{background:#DDF1E3;color:#1F5A30}
 input[type=date]{min-height:44px}
 .pill.warn{background:#FCEBC8;color:#7A5410}
+.tb{width:100%;border-collapse:collapse;font-size:13px}.tb th{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line);color:var(--muted);font-size:12px;white-space:nowrap}.tb td{padding:6px 4px;border-top:1px solid var(--line);vertical-align:top}.tb a{color:var(--acc);font-weight:600}
 .sugg{border:1px solid var(--line);border-radius:10px;margin-top:4px;max-height:220px;overflow:auto;background:#fff}
 .sugg button{display:block;width:100%;text-align:left;min-height:44px;padding:8px 10px;border:0;border-bottom:1px solid var(--line);background:#fff;font-size:15px;color:var(--ink)}
 .sugg button small{color:var(--muted);font-size:12px}
@@ -55,11 +56,11 @@ input[type=date]{min-height:44px}
 <script>
 (function () {
   "use strict";
-  var APP_VERSION = "2.5.0";   /* 2.5.0 (8 Dec 2026) - HIS WORDS: "make provision to add old data, show location pending so that the executive can go to site and upload exact location, executive also has to maintain call log in this app - a proper app for all lead tracking". Lead tracking: (1) Location pending - a filter and a red mark on every lead without a pin; at the site one tap saves the exact location (server S6 setloc). (2) Call log - Call, then "Log the call": what happened, a note, the next follow-up date; every call on the lead, the last one on its card, and "Calls due" for today's follow-ups (server S6 calls). (3) Old data - mapper / owner: "Add old leads" takes rows pasted from Excel or typed (date, name, mobile, address, area, architect, builder, notes, maps link), shows a check table, adds them in one go with their own dates (server S6 import); a single old lead keeps its date from the form. Needs server S6. 2.4.0 - 2.4.0 (8 Dec 2026) - HIS WORDS: "sysha kitchen app not fetching location, taking a lot of time to process, so many flaws - fix all things". (1) Location: a quick rough fix at once, then GPS sharpens it for up to 30 s, the accuracy shown as it improves; a refused permission says exactly where to turn it on; a Google Maps link can be pasted instead. (2) A location arriving while he types no longer wipes the note or the form. (3) Photos: made smaller (about 120 KB), sent three at a time, and kept in the phone's big store (IndexedDB) instead of the 5 MB one, where a site with photos could fail to queue. (4) A site saved but not yet sent stays on the list after a refresh. (5) A job the server keeps refusing no longer blocks app updates for ever. */
+  var APP_VERSION = "2.6.0";   /* 2.6.0 (8 Dec 2026) - HIS WORDS: "build this next, starting with lead status and ownership" + "area wise mapping plan, proper log which area visited which day, executive can make call from this app only, proper call tracking and WhatsApp message, upload quotation, avoid duplicate entry - one search box by name or mobile with suggestions, select if found, add new if not, everything in drop down, if registered earlier auto fetch, a map of which area is mapped and which is pending, site pic upload on every visit". (1) Every lead has a STATUS (New > Contacted > Visited > Showroom > Quote sent > Won / Lost) and an OWNER; drop-downs on the lead, filters by status / owner / area on the list, "My leads". The status moves forward by itself on a call, visit, showroom visit or quotation (server S7). (2) Areas tab: the plan (day, area, who), every area with its leads / pinned / location pending / won, the day log (who visited which area which day, calls, WhatsApp, locations, new leads) and a MAP - pinned leads coloured by status, the pending count per area. (3) Call from the lead: the time away on the call is measured (an estimate - a web app cannot read the phone's call log) and the call log opens by itself on return, even after the phone reloaded the page. WhatsApp: ready messages (intro, after visit, showroom invite, quotation sent, follow-up), edited, opened in WhatsApp - he presses Send there; it is logged. (4) Upload a quotation (PDF or photo) to the lead. (5) One search: name or mobile, suggestions as you type, "Add as new lead" with what was typed; the new-lead form shows a lead already on the list by name or mobile. Area and city are pick-lists of the ones already used. (6) Photos on every visit. Needs server S7 for status / plan / quotation; with S6 they wait on the phone. 2.5.0 (8 Dec 2026) - HIS WORDS: "make provision to add old data, show location pending so that the executive can go to site and upload exact location, executive also has to maintain call log in this app - a proper app for all lead tracking". Lead tracking: (1) Location pending - a filter and a red mark on every lead without a pin; at the site one tap saves the exact location (server S6 setloc). (2) Call log - Call, then "Log the call": what happened, a note, the next follow-up date; every call on the lead, the last one on its card, and "Calls due" for today's follow-ups (server S6 calls). (3) Old data - mapper / owner: "Add old leads" takes rows pasted from Excel or typed (date, name, mobile, address, area, architect, builder, notes, maps link), shows a check table, adds them in one go with their own dates (server S6 import); a single old lead keeps its date from the form. Needs server S6. 2.4.0 - 2.4.0 (8 Dec 2026) - HIS WORDS: "sysha kitchen app not fetching location, taking a lot of time to process, so many flaws - fix all things". (1) Location: a quick rough fix at once, then GPS sharpens it for up to 30 s, the accuracy shown as it improves; a refused permission says exactly where to turn it on; a Google Maps link can be pasted instead. (2) A location arriving while he types no longer wipes the note or the form. (3) Photos: made smaller (about 120 KB), sent three at a time, and kept in the phone's big store (IndexedDB) instead of the 5 MB one, where a site with photos could fail to queue. (4) A site saved but not yet sent stays on the list after a refresh. (5) A job the server keeps refusing no longer blocks app updates for ever. */
   /* the Saysha Site Map web app address (Deploy -> Web app -> URL ending /exec) */
   var API = "https://script.google.com/macros/s/AKfycbylcqcOso5Vb0yXdqOSMGD3BVkpJARoup87NdtPO5V3HWnEjFEnxH587i8f3-1vQfNR/exec";
   var K = "sk_";
-  var S = { user: null, sites: [], visits: [], showroom: [], calls: [], callOutcomes: [], tab: "sites", srq: "", partners: [], stages: [], view: "list", q: "", filter: "all", here: null, edit: null, vis: null, busy: false, err: "", open: null, sugg: null };
+  var S = { plans: [], team: [], fst: "", fown: "", farea: "", user: null, sites: [], visits: [], showroom: [], calls: [], callOutcomes: [], tab: "sites", srq: "", partners: [], stages: [], view: "list", q: "", filter: "all", here: null, edit: null, vis: null, busy: false, err: "", open: null, sugg: null };
 
   function ls(k, v) { try { if (v === undefined) { var x = localStorage.getItem(K + k); return x ? JSON.parse(x) : null; } if (v === null) localStorage.removeItem(K + k); else localStorage.setItem(K + k, JSON.stringify(v)); } catch (e) { return null; } }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -90,6 +91,43 @@ input[type=date]{min-height:44px}
   function lastCall(id) { return callsOf(id)[0] || null; }
   function callDue(s) { var c = lastCall(s.id); return !!(c && c.nextDate && String(c.nextDate).slice(0, 10) <= today() && !/Not interested|Wrong number|Order confirmed/.test(c.outcome)); }
   function noLoc(s) { return !(Number(s.lat) && Number(s.lng)); }
+  /* ---------- 2.6.0 - STATUS, OWNER, AREAS ---------- */
+  var LEAD_ST = ["New", "Contacted", "Visited", "Showroom", "Quote sent", "Won", "Lost"];
+  var ST_COL = { "New": "#E8EEF5;color:#214368", "Contacted": "#E0ECFF;color:#1d4ed8", "Visited": "#EDE7FB;color:#5b21b6", "Showroom": "#FCEBC8;color:#7A5410", "Quote sent": "#FFE4D2;color:#9a3412", "Won": "#DDF1E3;color:#1F5A30", "Lost": "#F1F1F1;color:#555" };
+  function docsOf(s) { try { var a = JSON.parse(s.docs || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+  /* the status kept on the server (S7); an older lead without one is worked out from what happened to it */
+  var _stM = {};   /* worked out once per screen: the list asks for every lead's status several times */
+  function stOf(s) {
+    if (s.leadStatus && LEAD_ST.indexOf(s.leadStatus) >= 0) return s.leadStatus;
+    if (_stM[s.id]) return _stM[s.id]; return (_stM[s.id] = stOf0(s));
+  }
+  function stOf0(s) {
+    if (docsOf(s).length) return "Quote sent"; if (srForSite(s).length) return "Showroom"; if (visitsOf(s.id).length) return "Visited";
+    if (callsOf(s.id).some(function (c) { return c.kind !== "status"; })) return "Contacted"; return "New";
+  }
+  function stPill(s) { var st = stOf(s); return '<span class="pill" style="background:' + ST_COL[st] + ';font-weight:600">' + esc(st) + '</span>'; }
+  function me() { return String(S.user && S.user.name || "").toLowerCase(); }
+  function ownerOf(s) { return String(s.owner || "").trim(); }
+  function isMine(s) { var o = ownerOf(s).toLowerCase(); return o ? o === me() : String(s.createdBy || "").toLowerCase() === me(); }
+  function canWork(s) { return canMap() || isMine(s); }
+  function areaKey(a) { return String(a || "").trim().toLowerCase().replace(/\s+/g, " "); }
+  function areaList() {   /* every area already used, as first written, most leads first */
+    var m = {}; S.sites.forEach(function (s) { var k = areaKey(s.area); if (!k) return; m[k] = m[k] || { name: String(s.area).trim(), n: 0 }; m[k].n++; });
+    (S.plans || []).forEach(function (p) { var k = areaKey(p.area); if (k && !m[k]) m[k] = { name: String(p.area).trim(), n: 0 }; });
+    return Object.keys(m).map(function (k) { return m[k]; }).sort(function (a, b) { return b.n - a.n || a.name.localeCompare(b.name); });
+  }
+  function dl(id, list) { return '<datalist id="' + id + '">' + list.map(function (x) { return '<option value="' + esc(x) + '"></option>'; }).join("") + '</datalist>'; }
+  function cityList() { var m = { "Panipat": 1, "Sonipat": 1, "Karnal": 1 }; S.sites.forEach(function (s) { if (String(s.city || "").trim()) m[String(s.city).trim()] = 1; }); return Object.keys(m).sort(); }
+  function teamNames() { var a = (S.team || []).map(function (p) { return p.name; }); if (S.user && a.indexOf(S.user.name) < 0) a.push(S.user.name); return a.sort(); }
+  function secsTxt(n) { n = Number(n) || 0; if (!n) return ""; var m = Math.floor(n / 60), x = n % 60; return m ? m + " min " + (x ? x + " s" : "") : x + " s"; }
+  function nid(p) { return p + "-" + Date.now() + "-" + Math.floor(Math.random() * 900 + 100); }
+  /* a status / owner change, a plan, a quotation: into the outbox, shown here at once */
+  function stJob(site, ch) {
+    var j = Object.assign({ id: nid("S"), siteId: site.id }, ch), q = outbox(); q.push({ st: j }); ls("outbox", q);
+    if (ch.leadStatus !== undefined) site.leadStatus = ch.leadStatus; if (ch.owner !== undefined) site.owner = ch.owner; ls("sites", S.sites);
+    render(); flush();
+  }
+  function upPlan(p) { var i = (S.plans || []).findIndex(function (x) { return x.id === p.id; }); if (i >= 0) S.plans[i] = Object.assign(S.plans[i], p); else S.plans.push(p); ls("plans", S.plans); }
   function missing(s) { var m = []; if (!String(s.architect || "").trim()) m.push("architect"); if (!String(s.builder || "").trim()) m.push("builder"); return m; }
   /* the same client already on the list (by mobile), other than this one */
   function dupOf(e) { var m = mob10(e.mobile); if (m.length !== 10) return null; return S.sites.filter(function (x) { return x.id !== e.id && mob10(x.mobile) === m; })[0] || null; }
@@ -193,30 +231,42 @@ input[type=date]{min-height:44px}
         render();
       });
     }
-    if (job.call || job.loc) {   /* 2.5.0 - a call logged, or an exact location */
-      return call(job.call ? "call" : "setloc", job.call ? { call: job.call } : job.loc).then(function (r) {
+    if (job.call || job.loc || job.st || job.plan || job.doc) {   /* 2.5.0 - a call logged, or an exact location; 2.6.0 - a status / owner, a plan, a quotation */
+      var p0 = job.call ? call("call", { call: job.call }) : job.loc ? call("setloc", job.loc) : job.st ? call("status", job.st) : job.plan ? call("plan", { plan: job.plan })
+        : phGet(job.ref).then(function (b64) { if (!b64) return { ok: true }; S.sending = "a quotation"; render(); return call("doc", Object.assign({ b64: b64 }, job.doc)); });
+      return p0.then(function (r) {
+        S.sending = "";
         if (!r.ok) throw new Error(r.error || "Not saved");
         var qq = outbox(); qq.shift(); ls("outbox", qq);
+        if (job.doc) phDel(job.ref);
+        if (r.plan) upPlan(r.plan);
         if (r.site) upsert(r.site);
         S.flushing = false; render(); return flush();
       }).catch(function (e) {
         S.flushing = false; var m = String(e && e.message || e);
         if (/Unknown action/i.test(m)) {   /* the server is still S5: keep it on the phone, let the sites behind it go */
-          var qq = outbox(); var j0 = qq.shift(); j0.parkedAt = Date.now(); qq.push(j0); ls("outbox", qq); S.err = "Calls and locations are kept on this phone until the office updates the server (S6).";
+          var qq = outbox(); var j0 = qq.shift(); j0.parkedAt = Date.now(); qq.push(j0); ls("outbox", qq); S.err = (j0.call || j0.loc ? "Calls and locations are" : "Lead status, plans and quotations are") + " kept on this phone until the office updates the server (" + (j0.call || j0.loc ? "S6" : "S7") + ").";
           render(); return flush();
         }
-        if (/already has a location|not on the list|which lead|what happened/i.test(m)) { var q3 = outbox(); q3.shift(); ls("outbox", q3); S.err = m; }
+        S.sending = "";
+        if (/already has a location|not on the list|which lead|what happened|^only|unknown status|give the|too big|a pdf or/i.test(m)) { var q3 = outbox(); var jx = q3.shift(); ls("outbox", q3); if (jx && jx.doc) phDel(jx.ref); S.err = m; }
         render();
       });
     }
-    if (job.visit) {   /* 2.0.0 - a visit waiting to go up */
-      return call("visit", { visit: job.visit }).then(function (r) {
+    if (job.visit) {   /* 2.0.0 - a visit waiting to go up; 2.6.0 - its photos first, three at a time, each one written back to the outbox as it lands */
+      var vp = (job.newPhotos || []).slice(), vi = 0; job.visit.photoUrls = job.visit.photoUrls || [];
+      var vsave = function () { var qq = outbox(); if (qq.length && qq[0].visit && qq[0].visit.id === job.visit.id) { qq[0] = job; ls("outbox", qq); } };
+      var vlane = function () { if (vi >= vp.length) return Promise.resolve(); var ref = vp[vi++]; return phGet(ref).then(function (b64) { return b64 ? call("photo", { b64: b64 }) : null; }).then(function (r) { if (r && !r.ok) throw new Error(r.error || "Photo not saved"); if (r && r.url) job.visit.photoUrls.push(r.url); job.newPhotos = (job.newPhotos || []).filter(function (x) { return x !== ref; }); vsave(); phDel(ref); }).then(vlane); };
+      S.sending = vp.length ? vp.length + " visit photo" + (vp.length === 1 ? "" : "s") : "";
+      return Promise.all([vlane(), vlane(), vlane()]).then(function () { S.sending = ""; return call("visit", { visit: Object.assign({}, job.visit, { photos: JSON.stringify(job.visit.photoUrls) }) }); }).then(function (r) {
         if (!r.ok) throw new Error(r.error || "Visit not saved");
         var qq = outbox(); qq.shift(); ls("outbox", qq);
+        var lv = (S.visits || []).filter(function (x) { return x.id === job.visit.id; })[0]; if (lv) { lv.photos = JSON.stringify(job.visit.photoUrls || []); delete lv._n; ls("visits", S.visits); }   /* 2.6.0 */
         if (r.site) upsert(r.site);
         S.flushing = false; render(); return flush();
       }).catch(function (e) {
         S.flushing = false; var m = String(e && e.message || e);
+        S.sending = "";
         if (/not on the list|which site/i.test(m)) { var qq = outbox(); qq.shift(); ls("outbox", qq); S.err = "Visit not saved: " + m; }
         render();
       });
@@ -273,12 +323,14 @@ input[type=date]{min-height:44px}
       if (!r.ok) { if (/wrong name|pin/i.test(r.error || "")) { signOut(); } S.err = r.error || "Could not load"; render(); return; }
       S.sites = r.sites || []; S.visits = r.visits || []; S.showroom = r.showroom || [];
       S.calls = (r.calls || []).concat(outbox().filter(function (j) { return j.call; }).map(function (j) { return Object.assign({ by: S.user.name }, j.call); })); ls("calls", S.calls); if (r.callOutcomes) S.callOutcomes = r.callOutcomes; S.sv = r.sv || "S5";   /* 2.5.0 */
+      S.plans = (r.plans || ls("plans") || []); outbox().forEach(function (j) { if (j.plan) upPlan(Object.assign({ by: S.user.name }, j.plan)); }); ls("plans", S.plans); if (r.team) { S.team = r.team; ls("team", S.team); }   /* 2.6.0 */
       outbox().forEach(function (j) { if (j.site && j.site.id && !S.sites.some(function (x) { return x.id === j.site.id; })) S.sites.unshift(Object.assign({ createdAt: new Date().toISOString(), createdBy: S.user.name, _pending: 1 }, j.site)); });   /* 2.4.0 - a site saved here but not sent yet stays on the list */ ls("showroom", S.showroom); S.stages = r.stages || S.stages; S.partners = r.partners || [];
+      outbox().forEach(function (j) { var x = j.st && S.sites.filter(function (y) { return y.id === j.st.siteId; })[0]; if (x) { if (j.st.leadStatus !== undefined) x.leadStatus = j.st.leadStatus; if (j.st.owner !== undefined) x.owner = j.st.owner; } });   /* 2.6.0 - a change not sent yet still shows */
       ls("sites", S.sites); ls("visits", S.visits); ls("stages", S.stages); if (canMap()) ls("partners", S.partners); else ls("partners", null);
       S.err = ""; ls("pulledAt", Date.now()); render();
     }).catch(function () { S.busy = false; S.err = "No signal - showing what this phone already has."; render(); });
   }
-  function signOut() { ["user", "sites", "visits", "showroom", "calls", "partners", "pulledAt", "resume"].forEach(function (k) { ls(k, null); }); S.user = null; S.sites = []; S.partners = []; S.view = "list"; render(); }
+  function signOut() { ["user", "sites", "visits", "showroom", "calls", "partners", "pulledAt", "resume", "plans", "team", "dial"].forEach(function (k) { ls(k, null); }); S.user = null; S.sites = []; S.partners = []; S.view = "list"; render(); }
 
   /* ---------- screens ---------- */
   function top() {
@@ -296,11 +348,16 @@ input[type=date]{min-height:44px}
   }
   function list() {
     var q = S.q.trim().toLowerCase(), me = String(S.user.name).toLowerCase();
-    var rows = S.sites.filter(function (s) { if (!q) return true; return [s.client, s.mobile, s.address, s.area, s.architect, s.builder, s.stage].join(" ").toLowerCase().indexOf(q) >= 0; });
+    var qd = q.replace(/\D/g, "");
+    var hit = function (s) { if (!q) return true; if (qd.length >= 4 && String(s.mobile || "").indexOf(qd) >= 0) return true; return [s.client, s.mobile, s.address, s.area, s.architect, s.builder, s.stage, s.owner, stOf(s)].join(" ").toLowerCase().indexOf(q) >= 0; };
+    var rows = S.sites.filter(hit);
+    if (S.fst) rows = rows.filter(function (s) { return stOf(s) === S.fst; });   /* 2.6.0 */
+    if (S.fown) rows = rows.filter(function (s) { return S.fown === "-" ? !ownerOf(s) : ownerOf(s).toLowerCase() === S.fown.toLowerCase(); });
+    if (S.farea) rows = rows.filter(function (s) { return areaKey(s.area) === S.farea; });
     if (S.filter === "missing") rows = rows.filter(function (s) { return missing(s).length; });
     if (S.filter === "noloc") rows = rows.filter(noLoc);   /* 2.5.0 */
     if (S.filter === "due") rows = rows.filter(callDue).sort(function (a, b) { return String(lastCall(a.id).nextDate).localeCompare(String(lastCall(b.id).nextDate)); });
-    if (S.filter === "mine") rows = rows.filter(function (s) { return String(s.createdBy || "").toLowerCase() === me || visitsOf(s.id).some(function (v) { return String(v.by).toLowerCase() === me; }); });
+    if (S.filter === "mine") rows = rows.filter(isMine);   /* 2.6.0 - the leads he owns (or made, when nobody owns them) */
     if (S.filter === "near" && S.here) rows = rows.map(function (s) { return { s: s, d: dist(S.here, s) }; }).filter(function (o) { return o.d != null; }).sort(function (a, b) { return a.d - b.d; }).map(function (o) { o.s._d = o.d; return o.s; });
     var nMiss = S.sites.filter(function (s) { return missing(s).length; }).length;
     var chip = function (k, lab) { return '<button class="btn sm ' + (S.filter === k ? '' : 'ghost') + '" data-a="filter" data-k="' + k + '">' + lab + '</button>'; };
@@ -309,18 +366,22 @@ input[type=date]{min-height:44px}
       (S.err ? '<div class="note err">' + esc(S.err) + '</div>' : '') +
       (ob ? '<div class="note">' + ob + ' site' + (ob > 1 ? 's' : '') + ' waiting to go up - they go as soon as there is signal. <button class="btn sm" data-a="flush">Send now</button></div>' : '') +
       installBar() +
-      '<input id="q" placeholder="Search name, mobile, area, architect…" value="' + esc(S.q) + '">' +
-      '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">' + chip("all", "All") + chip("near", "Near me") + chip("missing", "Arch / builder missing (" + nMiss + ")") + chip("mine", "Mine") +
+      '<input id="q" type="search" placeholder="Search or add: name or mobile…" autocomplete="off" value="' + esc(S.q) + '">' + qSugg(q, rows) +
+      '<div class="row" style="margin-top:8px">' + fSel("fl_st", "Every status", LEAD_ST.map(function (x) { return [x, x + " (" + S.sites.filter(function (s) { return stOf(s) === x; }).length + ")"]; }), S.fst) +
+        fSel("fl_own", "Every owner", [["-", "Nobody yet (" + S.sites.filter(function (s) { return !ownerOf(s); }).length + ")"]].concat(teamNames().map(function (n) { return [n, n + " (" + S.sites.filter(function (s) { return ownerOf(s).toLowerCase() === n.toLowerCase(); }).length + ")"]; })), S.fown) +
+        fSel("fl_area", "Every area", areaList().map(function (a) { return [areaKey(a.name), a.name + " (" + a.n + ")"]; }), S.farea) + '</div>' +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">' + chip("all", "All") + chip("mine", "My leads (" + S.sites.filter(isMine).length + ")") + chip("near", "Near me") + chip("missing", "Arch / builder missing (" + nMiss + ")") +
         chip("noloc", "📍 Location pending (" + S.sites.filter(noLoc).length + ")") + chip("due", "📞 Calls due (" + S.sites.filter(callDue).length + ")") + '</div>' +
       (S.filter === "near" && !S.here ? '<div class="meta" style="margin-top:6px">' + (S.locErr ? esc(S.locErr) : 'Finding where you are…') + '</div>' : '') +
-      '<div class="meta" style="margin:8px 2px">' + rows.length + ' of ' + S.sites.length + ' sites</div>';
+      '<div class="meta" style="margin:8px 2px">' + rows.length + ' of ' + S.sites.length + ' leads' + (S.fst || S.fown || S.farea || S.filter !== "all" ? ' · <a href="#" data-a="fclear">clear filters</a>' : '') + '</div>';
     if (!rows.length) h += '<div class="empty">' + (S.sites.length ? 'Nothing matches.' : ('No sites yet. Tap "+ New site" to add the first one.')) + '</div>';
     h += rows.slice(0, 300).map(function (s) {
       var ph = photosOf(s);
       return '<div class="card site" data-a="open" data-id="' + esc(s.id) + '">' +
         (ph[0] ? '<img src="' + esc(ph[0]) + '" alt="" style="float:right;width:64px;height:64px;object-fit:cover;border-radius:8px;margin-left:8px" loading="lazy">' : '') +
         '<h3>' + esc(s.client || "(no name)") + '</h3>' +
-        '<div class="meta">' + esc([s.address, s.area].filter(Boolean).join(", ")) + '</div>' +
+        '<div class="meta">' + esc(s.mobile || "") + (s.mobile ? ' · ' : '') + esc([s.address, s.area].filter(Boolean).join(", ")) + '</div>' +
+        '<div>' + stPill(s) + '<span class="meta">👤 ' + esc(ownerOf(s) || "nobody yet") + '</span>' + (docsOf(s).length ? ' <span class="pill">📄 ' + docsOf(s).length + '</span>' : '') + '</div>' +
         '<div>' + (s.stage ? '<span class="pill">' + esc(s.stage) + '</span>' : '') + (s.architect ? '<span class="pill">Arch: ' + esc(s.architect) + '</span>' : '') + (s.builder ? '<span class="pill">Builder: ' + esc(s.builder) + '</span>' : '') +
         (missing(s).length ? '<span class="pill warn">Ask: ' + missing(s).join(" & ") + '</span>' : '') +
         (noLoc(s) ? '<span class="pill" style="background:#fee2e2;color:#991b1b">📍 Location pending</span>' : '') + (s._pending ? '<span class="pill">waiting to send</span>' : '') + '</div>' +
@@ -332,16 +393,27 @@ input[type=date]{min-height:44px}
       (S.user.role === "admin" ? '<button class="btn ghost sm" data-a="people">People</button>' : '') +
       (canMap() ? '<button class="btn ghost sm" data-a="oldopen">Add old leads</button>' : '') +   /* 2.5.0 */
       '<button class="btn ghost sm" data-a="chpin">Change PIN</button><button class="btn ghost sm" data-a="signout">Sign out</button></div><div style="text-align:center"><div class="meta" style="margin-top:6px">Version ' + APP_VERSION + '</div></div></div>';
-    h += '<button class="btn fab" data-a="new">+ New site</button>';
+    h += '<button class="btn fab" data-a="new">+ New lead</button>';
     return h;
   }
+  /* 2.6.0 - ONE SEARCH: name or mobile; what is on the list shows as he types; not there - add it with what he typed */
+  function qSugg(q, rows) {
+    if (q.length < 2) return "";
+    var qd = q.replace(/\D/g, ""), exact = qd.length === 10 && S.sites.some(function (s) { return mob10(s.mobile) === qd; });
+    return '<div class="sugg">' + rows.slice(0, 5).map(function (s) { return '<button type="button" data-a="open" data-id="' + esc(s.id) + '"><b>' + esc(s.client || "(no name)") + '</b> <small>' + esc([s.mobile, s.area, stOf(s), ownerOf(s)].filter(Boolean).join(" · ")) + '</small></button>'; }).join("") +
+      (exact ? '' : '<button type="button" data-a="newq" style="color:var(--acc);font-weight:700">+ Add as a new lead: ' + esc(S.q.trim()) + '</button>') + '</div>';
+  }
+  function fSel(id, all, opts, cur) { return '<select id="' + id + '" aria-label="' + esc(all) + '"><option value="">' + esc(all) + '</option>' + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (o[0] === cur ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join("") + '</select>'; }
   function mapLink(s) { return s.lat && s.lng ? "https://www.google.com/maps/search/?api=1&query=" + s.lat + "," + s.lng : (s.address ? "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent([s.address, s.area, s.city].filter(Boolean).join(", ")) : ""); }
   function detail() {
     var s = S.sites.filter(function (x) { return x.id === S.open; })[0];
     if (!s) { S.view = "list"; return list(); }
     var ml = mapLink(s), ph = photosOf(s), mob = String(s.mobile || "");
-    return top() + '<div class="wrap"><button class="btn ghost sm" data-a="back">‹ All sites</button>' +
+    return top() + '<div class="wrap"><button class="btn ghost sm" data-a="back">‹ All leads</button>' +
       '<div class="card"><h2 style="margin:0 0 4px">' + esc(s.client || "(no name)") + '</h2>' +
+      '<div class="row" style="margin-bottom:8px"><div><label for="d_st">Status</label>' + (canWork(s) ? '<select id="d_st" data-id="' + esc(s.id) + '">' + LEAD_ST.map(function (x) { return '<option' + (x === stOf(s) ? ' selected' : '') + '>' + x + '</option>'; }).join("") + '</select>' : '<div style="padding:10px 0">' + stPill(s) + '</div>') + '</div>' +
+        '<div><label for="d_own">Lead owner</label>' + (canMap() ? '<select id="d_own" data-id="' + esc(s.id) + '"><option value="">Nobody yet</option>' + teamNames().map(function (n) { return '<option' + (n.toLowerCase() === ownerOf(s).toLowerCase() ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join("") + (ownerOf(s) && teamNames().every(function (n) { return n.toLowerCase() !== ownerOf(s).toLowerCase(); }) ? '<option selected>' + esc(ownerOf(s)) + '</option>' : '') + '</select>'
+          : ownerOf(s) ? '<div style="padding:10px 0;font-weight:600">' + esc(ownerOf(s)) + '</div>' : '<button class="btn sm" data-a="take" data-id="' + esc(s.id) + '" style="width:100%">Take this lead</button>') + '</div></div>' +
       '<div class="kv">' +
       '<div>Mobile</div><div>' + esc(mob) + '</div>' +
       '<div>Address</div><div>' + esc(s.address) + '</div>' +
@@ -355,23 +427,30 @@ input[type=date]{min-height:44px}
       '</div>' +
       (ph.length ? '<div class="thumbs">' + ph.map(function (u) { return '<a href="' + esc(u) + '" target="_blank" rel="noopener"><img src="' + esc(u) + '" alt="Site photo" loading="lazy"></a>'; }).join("") + '</div>' : '') +
       '<div class="acts">' +
-      (mob ? '<a class="btn sm" href="tel:' + esc(mob) + '" data-a="calltel" data-id="' + esc(s.id) + '">Call</a><a class="btn sm dk" href="https://wa.me/91' + esc(mob) + '" target="_blank" rel="noopener">WhatsApp</a>' : '') +
+      (mob ? '<a class="btn sm" href="tel:' + esc(mob) + '" data-a="calltel" data-id="' + esc(s.id) + '">📞 Call</a><button class="btn sm dk" data-a="waopen" data-id="' + esc(s.id) + '">💬 WhatsApp</button>' : '') +
       (ml ? '<a class="btn sm dk" href="' + esc(ml) + '" target="_blank" rel="noopener">Open in Maps</a>' : '') +
       (canEdit(s) ? '<button class="btn sm ghost" data-a="edit" data-id="' + esc(s.id) + '">Edit</button>' : '') +
       '</div>' + (missing(s).length ? '<div class="note" style="margin-top:10px"><b>' + esc(missing(s).join(" and ")) + ' not known yet.</b> Ask at the site and add it with Mark visit.</div>' : '') +
       (noLoc(s) ? '<div class="note warn" style="margin-top:10px"><b>📍 Location pending.</b> Go to the site and tap below while standing there.<div id="locmsg" class="meta"></div><button class="btn sm dk" data-a="setloc" data-id="' + esc(s.id) + '" style="margin-top:6px;width:100%">I am at the site - save the exact location</button></div>'
         : (canMap() ? '<div class="meta" style="margin-top:8px">Location saved' + (s.acc ? ' (within ' + esc(s.acc) + ' m)' : '') + '. <button class="btn sm ghost" data-a="setloc" data-id="' + esc(s.id) + '">Correct it from here</button><span id="locmsg"></span></div>' : '')) +   /* 2.5.0 */
       '<div style="margin-top:10px;display:flex;gap:8px"><button class="btn" data-a="visit" data-id="' + esc(s.id) + '" style="flex:1">Mark visit here</button><button class="btn dk" data-a="callopen" data-id="' + esc(s.id) + '" style="flex:1">Log a call</button></div></div>' +
+      (function () {   /* 2.6.0 - quotations and documents */
+        var ds = docsOf(s);
+        return '<div class="card"><h3 style="margin:0 0 6px">Quotations (' + ds.length + ')</h3>' + (ds.length ? '<div style="overflow-x:auto"><table class="tb"><tr><th>Date</th><th>File</th><th>By</th></tr>' + ds.slice().reverse().map(function (d) { return '<tr><td>' + esc(dmy(d.at)) + '</td><td>' + (d.url ? '<a href="' + esc(d.url) + '" target="_blank" rel="noopener">' + esc(d.name || "Quotation") + '</a>' : esc(d.name || "") + ' <i>(sending…)</i>') + '</td><td>' + esc(d.by || "") + '</td></tr>'; }).join("") + '</table></div>' : '<div class="meta">No quotation uploaded yet.</div>') +
+          '<label class="btn sm dk" style="display:inline-flex;align-items:center;min-height:44px;color:#fff;margin-top:8px">📄 Upload quotation (PDF or photo)<input id="d_file" data-id="' + esc(s.id) + '" type="file" accept="application/pdf,image/*" style="display:none"></label></div>';
+      })() +
       (function () {   /* 2.5.0 - the call log, newest first */
         var cs = callsOf(s.id);
-        return '<div class="card"><h3 style="margin:0 0 6px">Calls (' + cs.length + ')</h3>' + (cs.length ? '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px"><tr><th style="text-align:left;padding:4px">Date</th><th style="text-align:left;padding:4px">What happened</th><th style="text-align:left;padding:4px">Next</th><th style="text-align:left;padding:4px">By</th></tr>' +
-          cs.map(function (c) { return '<tr><td style="padding:4px;border-top:1px solid var(--line);white-space:nowrap">' + esc(dmy(c.at)) + '</td><td style="padding:4px;border-top:1px solid var(--line)"><b>' + esc(c.outcome) + '</b>' + (c.note ? '<div style="white-space:pre-wrap">' + esc(c.note) + '</div>' : '') + '</td><td style="padding:4px;border-top:1px solid var(--line);white-space:nowrap">' + esc(c.nextDate ? dmyD(c.nextDate) : '-') + '</td><td style="padding:4px;border-top:1px solid var(--line)">' + esc(c.by || '') + '</td></tr>'; }).join("") + '</table></div>'
+        return '<div class="card"><h3 style="margin:0 0 6px">Calls, WhatsApp, status (' + cs.length + ')</h3>' + (cs.length ? '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px"><tr><th style="text-align:left;padding:4px">Date</th><th style="text-align:left;padding:4px">What happened</th><th style="text-align:left;padding:4px">Next</th><th style="text-align:left;padding:4px">By</th></tr>' +
+          cs.map(function (c) { return '<tr><td style="padding:4px;border-top:1px solid var(--line);white-space:nowrap">' + esc(dmy(c.at)) + '</td><td style="padding:4px;border-top:1px solid var(--line)">' + (c.kind === "whatsapp" ? '💬 ' : c.kind === "status" ? '🏷 ' : '📞 ') + '<b>' + esc(c.outcome) + '</b>' + (c.secs ? ' <span class="meta">(' + esc(secsTxt(c.secs)) + ')</span>' : '') + (c.note ? '<div style="white-space:pre-wrap">' + esc(c.note) + '</div>' : '') + '</td><td style="padding:4px;border-top:1px solid var(--line);white-space:nowrap">' + esc(c.nextDate ? dmyD(c.nextDate) : '-') + '</td><td style="padding:4px;border-top:1px solid var(--line)">' + esc(c.by || '') + '</td></tr>'; }).join("") + '</table></div>'
           : '<div class="meta">No calls logged yet. Call, then tap Log a call.</div>') + '</div>';
       })() +
       (function () {
         var vs = visitsOf(s.id);
         return '<div class="card"><h3 style="margin:0 0 6px">Visits (' + vs.length + ')</h3>' + (vs.length ? vs.map(function (v) {
-          return '<div style="border-top:1px solid var(--line);padding:8px 0"><b>' + esc(dmy(v.at)) + '</b> · ' + esc(v.by) + (v.stage ? ' · <span class="pill">' + esc(v.stage) + '</span>' : '') + (v.note ? '<div style="white-space:pre-wrap">' + esc(v.note) + '</div>' : '') + '</div>';
+          var vph = []; try { vph = JSON.parse(v.photos || "[]"); } catch (e) { }
+          return '<div style="border-top:1px solid var(--line);padding:8px 0"><b>' + esc(dmy(v.at)) + '</b> · ' + esc(v.by) + (v.stage ? ' · <span class="pill">' + esc(v.stage) + '</span>' : '') + (v.note ? '<div style="white-space:pre-wrap">' + esc(v.note) + '</div>' : '') +
+            (vph.length ? '<div class="thumbs">' + vph.map(function (u) { return '<a href="' + esc(u) + '" target="_blank" rel="noopener"><img src="' + esc(u) + '" alt="Visit photo" loading="lazy"></a>'; }).join("") + '</div>' : (v._n ? '<div class="meta">' + v._n + ' photo(s) going up…</div>' : '')) + '</div>';
         }).join("") : '<div class="meta">No visits marked yet. Tap Mark visit when you are at the site.</div>') + '</div>';
       })() + (function () {
         var rs = srForSite(s).sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); });
@@ -381,7 +460,8 @@ input[type=date]{min-height:44px}
   }
   function callScreen() {   /* 2.5.0 */
     var c = S.callf, s = S.sites.filter(function (x) { return x.id === c.siteId; })[0] || {}, outs = (S.callOutcomes && S.callOutcomes.length ? S.callOutcomes : CALL_OUT);
-    return top() + '<div class="wrap"><button class="btn ghost sm" data-a="callcancel">‹ Back</button><div class="card"><h2 style="margin:0 0 2px">Call: ' + esc(s.client || "") + '</h2><div class="meta">' + esc(s.mobile || "") + ' · call no. ' + (callsOf(s.id).length + 1) + '</div>' +
+    return top() + '<div class="wrap"><button class="btn ghost sm" data-a="callcancel">‹ Back</button><div class="card"><h2 style="margin:0 0 2px">Call: ' + esc(s.client || "") + '</h2><div class="meta">' + esc(s.mobile || "") + ' · call no. ' + (callsOf(s.id).filter(function (x) { return x.kind !== "status" && x.kind !== "whatsapp"; }).length + 1) + '</div>' +
+      (c.secs ? '<div class="note" style="margin-top:8px">⏱ Away from the app for <b>' + esc(secsTxt(c.secs)) + '</b> - kept as the time on this call (about).</div>' : '') +
       '<label>What happened</label>' + chips("outcome", outs, c.outcome, false).replace(/data-a="chip"/g, 'data-a="cchip"') +
       '<label for="c_note">Note</label><textarea id="c_note" placeholder="What he said, what he wants, budget, when">' + esc(c.note || "") + '</textarea>' +
       '<label for="c_next">Next follow-up</label><input id="c_next" type="date" value="' + esc(c.nextDate || "") + '" min="' + today() + '">' +
@@ -424,11 +504,12 @@ input[type=date]{min-height:44px}
     var ph = photosOf(e), nw = e._new || [];   /* 2.2.0 - saved photos and the ones just taken are shown apart */
     return top() + '<div class="wrap"><button class="btn ghost sm" data-a="cancel">‹ Back</button>' +
       '<div class="card"><h2 style="margin:0 0 4px">' + (e.id ? 'Edit site' : 'New site') + '</h2>' +
-      field("f_client", "Client name", e.client) +
+      field("f_client", "Client name", e.client, ' autocomplete="off"') + '<div id="namebox">' + nameBox(e) + '</div>' +
       (!e.id && canMap() ? field("f_oldDate", "Lead date (only for an old lead, else leave empty)", e.oldDate, ' type="date" max="' + today() + '"') : '') +   /* 2.5.0 */
       field("f_mobile", "Mobile (10 digits)", e.mobile, ' inputmode="tel"') + '<div id="dupbox">' + dupBox(e) + '</div>' +
       field("f_address", "Site address (plot, sector)", e.address) +
-      '<div class="row"><div>' + field("f_area", "Area / colony", e.area) + '</div><div>' + field("f_city", "City", e.city || "Panipat") + '</div></div>' +
+      '<div class="row"><div>' + field("f_area", "Area / colony (pick or type)", e.area, ' list="dl_area" autocomplete="off"') + dl("dl_area", areaList().map(function (a) { return a.name; })) + '</div><div>' + field("f_city", "City", e.city || "Panipat", ' list="dl_city" autocomplete="off"') + dl("dl_city", cityList()) + '</div></div>' +
+      (canMap() ? '<label for="f_owner">Lead owner</label><select id="f_owner"><option value="">Nobody yet</option>' + teamNames().map(function (n) { return '<option' + (n.toLowerCase() === String(e.owner || "").toLowerCase() ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join("") + '</select>' : '') +
       '<label>Site location</label><div class="meta" id="gpsmsg">' + esc(gps) + '</div><button class="btn sm dk" data-a="gps" style="margin-top:6px">' + (e.lat && e.lng ? 'Take the location again' : 'Use my current location') + '</button>' +
       '<div style="display:flex;gap:6px;margin-top:6px"><input id="f_maplink" placeholder="or paste a Google Maps link" autocomplete="off" style="flex:1"><button type="button" class="btn sm ghost" data-a="maplink">Use link</button></div>' + nearBox(e) +
       '<label for="f_stage">Stage of work</label><select id="f_stage"><option value=""></option>' + stages.map(function (x) { return '<option' + (x === e.stage ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join("") + '</select>' +
@@ -453,7 +534,95 @@ input[type=date]{min-height:44px}
   }
   function tabs() {
     var t = function (k, lab) { return '<button class="btn sm ' + (S.tab === k ? '' : 'ghost') + '" data-a="tab" data-k="' + k + '" style="flex:1">' + lab + '</button>'; };
-    return '<div style="display:flex;gap:8px;margin-bottom:10px">' + t("sites", "Sites") + t("showroom", "Showroom") + '</div>';
+    return '<div style="display:flex;gap:8px;margin-bottom:10px">' + t("sites", "Leads") + t("areas", "Areas & plan") + t("showroom", "Showroom") + '</div>';
+  }
+  /* ---------- 2.6.0 - WHATSAPP: a ready message, edited, opened in WhatsApp; he presses Send there. Logged on the lead. ---------- */
+  var WA_T = [
+    ["Introduction", "Namaste {name} ji, this is {me} from Saysha Kitchens, Panipat. We make modular kitchens, wardrobes and full home interiors. May I share a few designs for your site{area}?"],
+    ["After the site visit", "Namaste {name} ji, thank you for your time at the site today. As discussed, I will share kitchen designs and an estimate shortly. - {me}, Saysha Kitchens"],
+    ["Showroom invitation", "Namaste {name} ji, you are welcome at the Saysha Kitchens showroom to see the finishes and working kitchens. Please tell me a day and time that suits you. - {me}"],
+    ["Quotation sent", "Namaste {name} ji, I have shared the quotation for your kitchen. Please go through it and tell me if you would like any change. - {me}, Saysha Kitchens"],
+    ["Follow-up", "Namaste {name} ji, following up on your kitchen / interior plan. Is this a good time to talk for two minutes? - {me}, Saysha Kitchens"]
+  ];
+  function waFill(tx, s) { return tx.replace(/\{name\}/g, String(s.client || "").split(" ")[0] || "Sir").replace(/\{me\}/g, S.user.name).replace(/\{area\}/g, s.area ? " at " + s.area : ""); }
+  function waHref() { var s = S.sites.filter(function (x) { return x.id === S.wa.siteId; })[0] || {}; return "https://wa.me/91" + mob10(s.mobile) + "?text=" + encodeURIComponent(S.wa.text || ""); }
+  function waScreen() {
+    var w = S.wa, s = S.sites.filter(function (x) { return x.id === w.siteId; })[0] || {};
+    return top() + '<div class="wrap"><button class="btn ghost sm" data-a="wacancel">‹ Back</button><div class="card"><h2 style="margin:0 0 2px">💬 WhatsApp: ' + esc(s.client || "") + '</h2><div class="meta">' + esc(s.mobile || "") + ' · ' + stPill(s) + '</div>' +
+      '<label>Message</label><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">' + WA_T.map(function (x, i) { return '<button type="button" class="btn sm ' + (w.t === i ? '' : 'ghost') + '" data-a="watpl" data-k="' + i + '">' + esc(x[0]) + '</button>'; }).join("") + '</div>' +
+      '<label for="wa_txt">Edit before sending</label><textarea id="wa_txt" style="min-height:130px">' + esc(w.text || "") + '</textarea>' +
+      '<a id="wa_go" class="btn" data-a="wago" href="' + esc(waHref()) + '" target="_blank" rel="noopener" style="display:block;text-align:center;margin-top:12px;text-decoration:none">Open in WhatsApp</a>' +
+      '<div class="meta" style="margin-top:6px">WhatsApp opens with this message typed - you press Send there. It is noted on the lead.</div></div></div>';
+  }
+  /* ---------- 2.6.0 - AREAS: the plan, every area, the day log, the map ---------- */
+  function siteById(id) { return S.sites.filter(function (x) { return x.id === id; })[0] || null; }
+  function areaRows() {
+    var m = {};
+    S.sites.forEach(function (s) { var k = areaKey(s.area) || "-"; var r = m[k] = m[k] || { k: k, name: k === "-" ? "(no area given)" : String(s.area).trim(), n: 0, pin: 0, pend: 0, won: 0, last: "", next: "" }; r.n++; if (noLoc(s)) r.pend++; else r.pin++; if (stOf(s) === "Won") r.won++; });
+    (S.visits || []).forEach(function (v) { var s = siteById(v.siteId); if (!s) return; var r = m[areaKey(s.area) || "-"]; if (r && String(v.at) > r.last) r.last = String(v.at); });
+    (S.plans || []).forEach(function (p) { var r = m[areaKey(p.area)]; if (r && p.status === "Planned" && p.date >= today() && (!r.next || p.date < r.next)) r.next = p.date; });
+    return Object.keys(m).map(function (k) { return m[k]; }).sort(function (a, b) { return b.pend - a.pend || b.n - a.n; });
+  }
+  function dayLog() {   /* who did what in which area, day by day - the last 14 days */
+    var from = ymd(new Date(Date.now() - 13 * 86400000)), m = {};
+    var add = function (at, by, area, k) { var d = ymd(at); if (!d || d < from || !by) return; var key = d + "|" + by; var r = m[key] = m[key] || { d: d, by: by, areas: {}, vis: 0, loc: 0, call: 0, wa: 0, add: 0 }; if (area) r.areas[area] = 1; r[k]++; };
+    (S.visits || []).forEach(function (v) { var s = siteById(v.siteId); add(v.at, v.by, s && String(s.area || "").trim(), v.loc || /^L-/.test(v.id) ? "loc" : "vis"); });
+    (S.calls || []).forEach(function (c) { if (c.kind === "status") return; var s = siteById(c.siteId); add(c.at, c.by, "", c.kind === "whatsapp" ? "wa" : "call"); });
+    S.sites.forEach(function (s) { add(s.createdAt, s.createdBy, String(s.area || "").trim(), "add"); });
+    return Object.keys(m).map(function (k) { return m[k]; }).sort(function (a, b) { return b.d.localeCompare(a.d) || a.by.localeCompare(b.by); });
+  }
+  function areasHome() {
+    var pf = S.planf || { date: plusDays(1), person: S.user.name }, ar = areaRows();
+    var plans = (S.plans || []).slice().sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); });
+    var up = plans.filter(function (p) { return p.date >= today() && p.status !== "Cancelled"; }), past = plans.filter(function (p) { return p.date < today(); }).reverse().slice(0, 10);
+    var pRow = function (p) { var mine = String(p.person).toLowerCase() === me(); return '<tr><td style="white-space:nowrap">' + esc(dmyD(p.date)) + (p.date === today() ? ' <b>today</b>' : '') + '</td><td><a href="#" data-a="areago" data-k="' + esc(areaKey(p.area)) + '">' + esc(p.area) + '</a>' + (p.note ? '<div class="meta">' + esc(p.note) + '</div>' : '') + '</td><td>' + esc(p.person) + '</td><td>' + (p.status === "Done" ? '<span class="pill ok">Done</span>' : (canMap() || mine) && p.status === "Planned" ? '<button class="btn sm" data-a="plandone" data-id="' + esc(p.id) + '">Done</button>' : esc(p.status)) + '</td></tr>'; };
+    var dl0 = dayLog();
+    return top() + '<div class="wrap">' + tabs() + (S.err ? '<div class="note err">' + esc(S.err) + '</div>' : '') +
+      '<div class="card"><h3 style="margin:0 0 6px">Plan a day</h3><div class="row"><div><label for="p_date">Day</label><input id="p_date" type="date" min="' + today() + '" value="' + esc(pf.date || "") + '"></div>' +
+        '<div><label for="p_area">Area (pick or type)</label><input id="p_area" list="dl_area" autocomplete="off" value="' + esc(pf.area || "") + '">' + dl("dl_area", areaList().map(function (a) { return a.name; })) + '</div></div>' +
+        '<label for="p_person">Who goes</label>' + (canMap() ? '<select id="p_person">' + teamNames().map(function (n) { return '<option' + (n === pf.person ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join("") + '</select>' : '<div style="font-weight:600;padding:6px 0">' + esc(S.user.name) + '</div>') +
+        '<label for="p_note">Note</label><input id="p_note" value="' + esc(pf.note || "") + '" placeholder="e.g. pin the 6 pending sites, meet Ar. Gupta">' +
+        '<button class="btn" data-a="planadd" style="width:100%;margin-top:10px">Add to plan</button></div>' +
+      '<div class="card"><h3 style="margin:0 0 6px">The plan (' + up.length + ' coming)</h3>' + (up.length || past.length ? '<div style="overflow-x:auto"><table class="tb"><tr><th>Day</th><th>Area</th><th>Who</th><th></th></tr>' + up.map(pRow).join("") + (past.length ? '<tr><td colspan="4" class="meta" style="padding-top:10px">Earlier</td></tr>' + past.map(pRow).join("") : '') + '</table></div>' : '<div class="meta">Nothing planned yet.</div>') + '</div>' +
+      '<div class="card"><h3 style="margin:0 0 6px">Areas - mapped and pending</h3><div class="meta">Tap an area to see its leads. Pending = no exact location yet.</div><button class="btn sm dk" data-a="mapopen" style="margin:8px 0;width:100%">🗺 Open the map</button>' +
+        (ar.length ? '<div style="overflow-x:auto"><table class="tb"><tr><th>Area</th><th>Leads</th><th>📍 Pinned</th><th>Pending</th><th>Won</th><th>Last visit</th><th>Next plan</th></tr>' + ar.map(function (r) { return '<tr><td><a href="#" data-a="areago" data-k="' + esc(r.k === "-" ? "" : r.k) + '">' + esc(r.name) + '</a></td><td>' + r.n + '</td><td>' + r.pin + '</td><td' + (r.pend ? ' style="color:#b91c1c;font-weight:700"' : '') + '>' + r.pend + '</td><td>' + r.won + '</td><td style="white-space:nowrap">' + esc(r.last ? dmy(r.last) : "-") + '</td><td style="white-space:nowrap">' + esc(r.next ? dmyD(r.next) : "-") + '</td></tr>'; }).join("") + '</table></div>' : '<div class="meta">No leads yet.</div>') + '</div>' +
+      '<div class="card"><h3 style="margin:0 0 6px">Day log - last 14 days</h3>' + (dl0.length ? '<div style="overflow-x:auto"><table class="tb"><tr><th>Day</th><th>Who</th><th>Areas</th><th>Visits</th><th>📍</th><th>Calls</th><th>WhatsApp</th><th>New leads</th></tr>' + dl0.map(function (r) { return '<tr><td style="white-space:nowrap">' + esc(dmyD(r.d)) + '</td><td>' + esc(r.by) + '</td><td>' + esc(Object.keys(r.areas).join(", ") || "-") + '</td><td>' + r.vis + '</td><td>' + r.loc + '</td><td>' + r.call + '</td><td>' + r.wa + '</td><td>' + r.add + '</td></tr>'; }).join("") + '</table></div>' : '<div class="meta">Nothing in the last 14 days.</div>') + '</div></div>';
+  }
+  function mapScreen() {
+    var ar = areaRows();
+    return top() + '<div class="wrap"><button class="btn ghost sm" data-a="mapclose">‹ Areas</button><div class="card" style="padding:6px"><div id="lmap" style="height:62vh;min-height:320px;border-radius:10px;background:#e5e7eb"></div>' +
+      '<div class="meta" style="margin:6px 4px">Dots = pinned leads, coloured by status. Orange numbers = leads in that area still without an exact location. <span id="mapmsg"></span></div>' +
+      '<div style="display:flex;gap:4px;flex-wrap:wrap;margin:0 4px 6px">' + LEAD_ST.map(function (x) { return '<span class="pill" style="background:' + ST_COL[x] + '">' + x + '</span>'; }).join("") + '</div></div>' +
+      '<div class="card"><div style="overflow-x:auto"><table class="tb"><tr><th>Area</th><th>📍 Pinned</th><th>Pending</th></tr>' + ar.map(function (r) { return '<tr><td><a href="#" data-a="areago" data-k="' + esc(r.k === "-" ? "" : r.k) + '">' + esc(r.name) + '</a></td><td>' + r.pin + '</td><td' + (r.pend ? ' style="color:#b91c1c;font-weight:700"' : '') + '>' + r.pend + '</td></tr>'; }).join("") + '</table></div></div></div>';
+  }
+  var _leaf = null;
+  function leaflet() {   /* the map library, fetched only when the map is opened */
+    return _leaf || (_leaf = new Promise(function (ok, bad) {
+      if (window.L) { ok(window.L); return; }
+      var c = document.createElement("link"); c.rel = "stylesheet"; c.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"; document.head.appendChild(c);
+      var sc = document.createElement("script"); sc.src = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"; sc.onload = function () { ok(window.L); }; sc.onerror = function () { _leaf = null; bad(new Error("The map could not load - no signal?")); }; document.head.appendChild(sc);
+    }));
+  }
+  var STC = { "New": "#64748b", "Contacted": "#2563eb", "Visited": "#7c3aed", "Showroom": "#ca8a04", "Quote sent": "#ea580c", "Won": "#16a34a", "Lost": "#9ca3af" };
+  function drawMap() {
+    var el = document.getElementById("lmap"); if (!el) return;
+    leaflet().then(function (L) {
+      el = document.getElementById("lmap"); if (!el || el._done) return; el._done = 1;
+      var m = L.map(el), pts = [];
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(m);
+      var byA = {};
+      S.sites.forEach(function (s) {
+        var k = areaKey(s.area); if (k) { byA[k] = byA[k] || { la: 0, ln: 0, n: 0, pend: 0, name: String(s.area).trim() }; if (noLoc(s)) byA[k].pend++; }
+        if (noLoc(s)) return;
+        var ll = [Number(s.lat), Number(s.lng)]; pts.push(ll); if (k) { byA[k].la += ll[0]; byA[k].ln += ll[1]; byA[k].n++; }
+        L.circleMarker(ll, { radius: 8, color: "#fff", weight: 2, fillColor: STC[stOf(s)] || "#64748b", fillOpacity: .95 }).addTo(m)
+          .bindPopup('<b>' + esc(s.client || "") + '</b><br>' + esc(stOf(s)) + (ownerOf(s) ? ' · ' + esc(ownerOf(s)) : '') + '<br><a href="#" data-a="open" data-id="' + esc(s.id) + '">Open the lead</a>');
+      });
+      Object.keys(byA).forEach(function (k) { var a = byA[k]; if (!a.n || !a.pend) return; L.marker([a.la / a.n, a.ln / a.n], { icon: L.divIcon({ className: "", html: '<div style="background:#f97316;color:#fff;font-weight:700;border-radius:14px;padding:3px 8px;font-size:12px;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.4)">' + esc(a.name) + ': ' + a.pend + ' pending</div>' }) }).addTo(m); });
+      if (S.mapAt) m.setView(S.mapAt.c, S.mapAt.z); else if (pts.length) m.fitBounds(pts, { padding: [24, 24], maxZoom: 16 }); else m.setView([29.39, 76.97], 12);
+      m.on("moveend", function () { var c = m.getCenter(); S.mapAt = { c: [c.lat, c.lng], z: m.getZoom() }; });
+      var mm = document.getElementById("mapmsg"); if (mm) mm.textContent = pts.length + " pinned, " + S.sites.filter(noLoc).length + " pending.";
+    }).catch(function (e) { var mm = document.getElementById("mapmsg"); if (mm) mm.textContent = e.message; });
   }
   function srLine(r) {
     return '<div class="srrow" data-a="sropen" data-id="' + esc(r.id) + '" style="border-top:1px solid var(--line);padding:8px 0;cursor:pointer"><b>' + esc(dmyD(r.at)) + '</b> · <span class="pill">' + esc(r.who) + '</span>' +
@@ -534,6 +703,12 @@ input[type=date]{min-height:44px}
     Object.keys(map).forEach(function (id) { var v = g(id); if (v !== undefined) r[map[id]] = v; });
     var lc = document.getElementById("sr_lead"); if (lc) r.addLead = lc.checked;
   }
+  /* 2.6.0 - a lead already on the list with this name: open it instead of typing it again */
+  function nameBox(e) {
+    var n = String(e.client || "").trim().toLowerCase(); if (e.id || n.length < 3) return "";
+    var hits = S.sites.filter(function (x) { return String(x.client || "").toLowerCase().indexOf(n) >= 0; }).slice(0, 4); if (!hits.length) return "";
+    return '<div class="sugg">' + hits.map(function (x) { return '<button type="button" data-a="open" data-id="' + esc(x.id) + '">Already on the list? <b>' + esc(x.client) + '</b> <small>' + esc([x.mobile, x.area, stOf(x)].filter(Boolean).join(" · ")) + ' - open it</small></button>'; }).join("") + '</div>';
+  }
   /* 2.0.0 - the same client already mapped (same mobile): open it, or say it is a different site */
   function dupBox(e) {
     var d = dupOf(e); if (!d) return "";
@@ -560,6 +735,8 @@ input[type=date]{min-height:44px}
         (m.indexOf("architect") >= 0 ? '<label for="f_architect">Architect</label><input id="f_architect" data-pick="Architect" autocomplete="off" value="' + esc(v.architect || "") + '" placeholder="Leave empty if still not known"><div id="sg_f_architect"></div>' : '') +
         (m.indexOf("builder") >= 0 ? '<label for="f_builder">Builder / PMC</label><input id="f_builder" data-pick="Builder" autocomplete="off" value="' + esc(v.builder || "") + '" placeholder="Leave empty if still not known"><div id="sg_f_builder"></div>' : '') + '</div>' : '') +
       '<label for="v_note">Note</label><textarea id="v_note" placeholder="Who you met, what was discussed, next step">' + esc(v.note || "") + '</textarea>' +
+      '<label>Site photos of this visit</label>' + ((v._new || []).length ? '<div class="thumbs">' + v._new.map(function (b, k) { return '<span style="position:relative;display:inline-block"><img src="data:image/jpeg;base64,' + b + '" alt="Visit photo ' + (k + 1) + '"><button type="button" data-a="vdelnew" data-k="' + k + '" aria-label="Remove this photo" style="position:absolute;top:-6px;right:-6px;width:44px;height:44px;border-radius:22px;border:0;background:rgba(17,24,39,.75);color:#fff;font-size:18px;line-height:44px;padding:0">&times;</button></span>'; }).join("") + '</div>' : '<div class="meta">Take a photo of the work as it is today - every visit.</div>') +
+      '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px"><label class="btn sm dk" style="display:inline-flex;align-items:center;min-height:44px;color:#fff">📷 ' + ((v._new || []).length ? 'Take another' : 'Take photo') + '<input id="v_photo" type="file" accept="image/*" capture="environment" style="display:none"></label><label class="btn sm ghost" style="display:inline-flex;align-items:center;min-height:44px">Gallery<input id="v_photo_g" type="file" accept="image/*" multiple style="display:none"></label></div>' +
       (S.err ? '<div class="note err">' + esc(S.err) + '</div>' : '') +
       '<div style="margin-top:14px"><button class="btn" data-a="vsave" style="width:100%">Save visit</button></div></div></div>';
   }
@@ -590,7 +767,7 @@ input[type=date]{min-height:44px}
   /* 1.1.0 - the owner's list: who can sign in, and Reset for a forgotten PIN (two taps) */
   function peopleScreen() {
     var ps = S.people;
-    return top() + '<div class="wrap"><button class="btn ghost sm" data-a="back">‹ All sites</button>' +
+    return top() + '<div class="wrap"><button class="btn ghost sm" data-a="back">‹ All leads</button>' +
       '<div class="card"><h2 style="margin:0 0 6px">People</h2><div class="meta">Reset sends a forgotten PIN back to the last 4 digits of that person\'s mobile. He chooses a new one when he signs in. To add someone or stop someone, use the People tab in the sheet.</div>' +
       (S.err ? '<div class="note err">' + esc(S.err) + '</div>' : '') +
       (!ps ? '<div class="meta" style="margin-top:10px">Loading…</div>' : ps.map(function (x) {
@@ -605,7 +782,7 @@ input[type=date]{min-height:44px}
       .catch(function () { S.err = "No signal - try again."; S.people = []; render(); });
   }
   function render() {
-    var app = document.getElementById("app");
+    var app = document.getElementById("app"); _stM = {};
     var keep = document.activeElement && document.activeElement.id;
     if (!S.user) app.innerHTML = signIn();
     else if (S.user.mustChange || S.view === "pin") app.innerHTML = pinScreen();
@@ -616,6 +793,9 @@ input[type=date]{min-height:44px}
     else if (S.view === "srform" && S.sr) app.innerHTML = srForm();
     else if (S.view === "call" && S.callf) app.innerHTML = callScreen();   /* 2.5.0 */
     else if (S.view === "old" && S.old) app.innerHTML = oldScreen();
+    else if (S.view === "wa" && S.wa) app.innerHTML = waScreen();   /* 2.6.0 */
+    else if (S.view === "map") { app.innerHTML = mapScreen(); drawMap(); }
+    else if (S.tab === "areas") app.innerHTML = areasHome();
     else if (S.tab === "showroom") app.innerHTML = showroomHome();
     else app.innerHTML = list();
     if (keep === "q") { var q = document.getElementById("q"); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }
@@ -638,7 +818,7 @@ input[type=date]{min-height:44px}
 
   function readForm() {
     var e = S.edit, g = function (id) { var x = document.getElementById(id); return x ? x.value : undefined; };
-    ["client", "mobile", "address", "area", "city", "stage", "architect", "builder", "measure", "notes", "oldDate"].forEach(function (k) { var v = g("f_" + k); if (v !== undefined) e[k] = v.trim(); });
+    ["client", "mobile", "address", "area", "city", "stage", "architect", "builder", "measure", "notes", "oldDate", "owner"].forEach(function (k) { var v = g("f_" + k); if (v !== undefined) e[k] = v.trim(); });
   }
   /* a phone photo is 3-6 MB; it goes up as a 1280-pixel JPEG of about 200 KB */
   function shrink(file) {
@@ -699,9 +879,9 @@ input[type=date]{min-height:44px}
     }
     if (a === "flush") { flush(); return; }
     /* ---- 2.5.0 - lead tracking ---- */
-    if (a === "calltel") { var cid = t.getAttribute("data-id"); setTimeout(function () { S.callf = { id: "C-" + Date.now() + "-" + Math.floor(Math.random() * 900 + 100), siteId: cid, at: new Date().toISOString() }; S.err = ""; S.view = "call"; render(); }, 800); return; }   /* the dialer opens; coming back, the log is waiting */
+    if (a === "calltel") { var cid = t.getAttribute("data-id"); ls("dial", { siteId: cid, at: Date.now(), u: S.user.name }); setTimeout(function () { S.callf = { id: "C-" + Date.now() + "-" + Math.floor(Math.random() * 900 + 100), siteId: cid, at: new Date().toISOString() }; S.err = ""; S.view = "call"; render(); }, 800); return; }   /* 2.6.0 - the dial time is kept on the phone: back in the app, the time away is the call's time (about) */   /* the dialer opens; coming back, the log is waiting */
     if (a === "callopen") { S.callf = { id: "C-" + Date.now() + "-" + Math.floor(Math.random() * 900 + 100), siteId: t.getAttribute("data-id"), at: new Date().toISOString() }; S.err = ""; S.view = "call"; render(); window.scrollTo(0, 0); return; }
-    if (a === "callcancel") { S.open = S.callf ? S.callf.siteId : S.open; S.callf = null; S.view = "detail"; S.err = ""; render(); return; }
+    if (a === "callcancel") { ls("dial", null); S.open = S.callf ? S.callf.siteId : S.open; S.callf = null; S.view = "detail"; S.err = ""; render(); return; }
     if (a === "cchip") {
       var cf = S.callf; cf.note = (document.getElementById("c_note") || {}).value || cf.note; cf.outcome = t.getAttribute("data-v");
       var nd = CALL_NEXT[cf.outcome]; var ni = document.getElementById("c_next"); if (ni && ni.value) cf.nextDate = ni.value; else if (nd) cf.nextDate = plusDays(nd); else cf.nextDate = "";
@@ -710,7 +890,8 @@ input[type=date]{min-height:44px}
     if (a === "callsave") {
       var cs = S.callf; cs.note = (document.getElementById("c_note") || {}).value || ""; cs.nextDate = (document.getElementById("c_next") || {}).value || "";
       if (!cs.outcome) { S.err = "Tap what happened on the call."; render(); return; }
-      var cj = { id: cs.id, siteId: cs.siteId, at: cs.at, outcome: cs.outcome, note: cs.note.trim(), nextDate: cs.nextDate };
+      var cj = { id: cs.id, siteId: cs.siteId, at: cs.at, outcome: cs.outcome, note: cs.note.trim(), nextDate: cs.nextDate, kind: "call", secs: cs.secs || "" };
+      ls("dial", null);
       var cq = outbox(); cq.push({ call: cj }); ls("outbox", cq);
       S.calls = (S.calls || []).concat([Object.assign({ by: S.user.name }, cj)]); ls("calls", S.calls);
       S.open = cs.siteId; S.callf = null; S.view = "detail"; S.err = ""; render(); window.scrollTo(0, 0);
@@ -729,6 +910,32 @@ input[type=date]{min-height:44px}
       }).catch(function (er) { t.disabled = false; lm(er.message); });
       return;
     }
+    /* ---- 2.6.0 ---- */
+    if (a === "newq") { var qv = S.q.trim(), qdg = qv.replace(/\D/g, ""); S.edit = { city: "Panipat", _new: [] }; if (qdg.length >= 6 && qdg.length >= qv.replace(/\s/g, "").length - 1) S.edit.mobile = qdg.slice(-10); else S.edit.client = qv; S.q = ""; S.err = ""; S.view = "form"; render(); window.scrollTo(0, 0); return; }
+    if (a === "take") { var tk = siteById(t.getAttribute("data-id")); if (tk) { stJob(tk, { owner: S.user.name }); toast("The lead is yours."); } return; }
+    if (a === "waopen") { var ws = siteById(t.getAttribute("data-id")); if (!ws) return; S.wa = { siteId: ws.id, t: 0, text: waFill(WA_T[0][1], ws) }; var cs0 = stOf(ws); if (cs0 === "Visited") { S.wa.t = 1; S.wa.text = waFill(WA_T[1][1], ws); } else if (cs0 === "Quote sent") { S.wa.t = 3; S.wa.text = waFill(WA_T[3][1], ws); } else if (cs0 !== "New") { S.wa.t = 4; S.wa.text = waFill(WA_T[4][1], ws); } S.view = "wa"; render(); window.scrollTo(0, 0); return; }
+    if (a === "watpl") { var k0 = Number(t.getAttribute("data-k")); S.wa.t = k0; S.wa.text = waFill(WA_T[k0][1], siteById(S.wa.siteId) || {}); render(); return; }
+    if (a === "wacancel") { S.open = S.wa.siteId; S.wa = null; S.view = "detail"; render(); return; }
+    if (a === "wago") {   /* the link opens WhatsApp by itself; here only the note on the lead */
+      var wtx = (document.getElementById("wa_txt") || {}).value || S.wa.text || "", wj = { id: nid("W"), siteId: S.wa.siteId, at: new Date().toISOString(), outcome: "WhatsApp: " + WA_T[S.wa.t || 0][0], note: wtx.slice(0, 500), nextDate: "", kind: "whatsapp" };
+      var wq = outbox(); wq.push({ call: wj }); ls("outbox", wq); S.calls = (S.calls || []).concat([Object.assign({ by: S.user.name }, wj)]); ls("calls", S.calls);
+      var wsid = S.wa.siteId; setTimeout(function () { S.open = wsid; S.wa = null; S.view = "detail"; render(); flush(); }, 600); return;
+    }
+    if (a === "areago") { ev.preventDefault(); S.farea = t.getAttribute("data-k") || ""; S.tab = "sites"; S.view = "list"; S.filter = "all"; render(); window.scrollTo(0, 0); return; }
+    if (a === "mapopen") { S.view = "map"; render(); window.scrollTo(0, 0); return; }
+    if (a === "mapclose") { S.view = "list"; S.tab = "areas"; render(); return; }
+    if (a === "planadd") {
+      var gv = function (id) { var x = document.getElementById(id); return x ? x.value.trim() : ""; };
+      var pl = { id: nid("P"), date: gv("p_date"), area: gv("p_area"), person: canMap() ? gv("p_person") : S.user.name, note: gv("p_note"), status: "Planned" };
+      S.planf = { date: pl.date, area: pl.area, person: pl.person, note: pl.note };
+      if (!pl.date) { S.err = "Choose the day."; render(); return; } if (!pl.area) { S.err = "Choose or type the area."; render(); return; }
+      var hitA = areaList().filter(function (x) { return areaKey(x.name) === areaKey(pl.area); })[0]; if (hitA) pl.area = hitA.name;   /* the same area, the same spelling */
+      var pq = outbox(); pq.push({ plan: pl }); ls("outbox", pq); upPlan(Object.assign({ by: S.user.name }, pl));
+      S.planf = { date: pl.date, person: pl.person }; S.err = ""; render(); toast("Planned: " + pl.area + ", " + dmyD(pl.date) + " - " + pl.person); flush(); return;
+    }
+    if (a === "plandone") { var pd = (S.plans || []).filter(function (x) { return x.id === t.getAttribute("data-id"); })[0]; if (!pd) return; var dq = outbox(); dq.push({ plan: { id: pd.id, status: "Done" } }); ls("outbox", dq); upPlan({ id: pd.id, status: "Done" }); render(); flush(); return; }
+    if (a === "vdelnew" && S.vis) { grab(); var vk = Number(t.getAttribute("data-k")); S.vis._new = (S.vis._new || []).filter(function (x, i) { return i !== vk; }); render(); return; }
+    if (a === "fclear") { S.fst = ""; S.fown = ""; S.farea = ""; S.filter = "all"; render(); return; }
     if (a === "oldopen") { if (!canMap()) return; S.old = { txt: "", rows: [] }; S.view = "old"; render(); window.scrollTo(0, 0); return; }
     if (a === "oldcancel") { S.old = null; S.view = "list"; render(); return; }
     if (a === "oldcheck") { S.old.txt = (document.getElementById("old_txt") || {}).value || ""; S.old.rows = oldParse(S.old.txt); S.old.msg = S.old.rows.length ? "" : "Nothing to add - paste the rows first."; render(); return; }
@@ -801,13 +1008,14 @@ input[type=date]{min-height:44px}
       var v = S.vis, g = function (id) { var x = document.getElementById(id); return x ? x.value.trim() : ""; };
       v.stage = g("v_stage"); v.note = g("v_note"); v.architect = g("f_architect"); v.builder = g("f_builder");
       var job = { id: v.id, siteId: v.siteId, at: v.at, lat: v.lat || "", lng: v.lng || "", acc: v.acc || "", stage: v.stage, note: v.note, architect: v.architect, builder: v.builder };
-      var q = outbox(); q.push({ visit: job }); ls("outbox", q);
-      S.visits = (S.visits || []).concat([{ id: v.id, siteId: v.siteId, at: v.at, by: S.user.name, stage: v.stage, note: v.note }]); ls("visits", S.visits);
+      var vnew = v._new || [];
+      phStore(vnew).then(function (refs) { var q = outbox(); q.push({ visit: job, newPhotos: refs }); ls("outbox", q); flush().then(function () { if (!outbox().length) toast("Visit sent."); }); });   /* 2.6.0 - photos into IndexedDB, then the outbox */
+      S.visits = (S.visits || []).concat([{ id: v.id, siteId: v.siteId, at: v.at, by: S.user.name, stage: v.stage, note: v.note, _n: vnew.length }]); ls("visits", S.visits);
       var st = S.sites.filter(function (x) { return x.id === v.siteId; })[0];
       if (st) { if (v.stage) st.stage = v.stage; if (v.architect && !st.architect) st.architect = v.architect; if (v.builder && !st.builder) st.builder = v.builder; ls("sites", S.sites); }
       if (S.backTo === "form") S.edit = null;   /* he chose the site already on the list: the new one is not made */
       S.open = v.siteId; S.vis = null; S.view = "detail"; S.err = ""; render(); window.scrollTo(0, 0);
-      toast("Visit saved - sending…"); flush().then(function () { if (!outbox().length) toast("Visit sent."); });
+      toast("Visit saved - sending" + (vnew.length ? " " + vnew.length + " photo" + (vnew.length === 1 ? "" : "s") : "") + "…");
       return;
     }
     if (a === "signout") { if (outbox().length && !confirmTwice(t)) return; signOut(); return; }
@@ -847,6 +1055,8 @@ input[type=date]{min-height:44px}
       e.mobile = mob;
       if (!e.id) e.id = "SK-" + Date.now() + "-" + Math.floor(Math.random() * 900 + 100);   /* made here, so sending twice never makes two */
       var site = {}; ["id", "client", "mobile", "address", "area", "city", "lat", "lng", "acc", "stage", "architect", "builder", "measure", "notes", "photos", "oldDate"].forEach(function (k) { if (e[k] !== undefined) site[k] = e[k]; });
+      if (canMap() && e.owner !== undefined) site.owner = e.owner; else if (!e.createdAt) site.owner = S.user.name;   /* 2.6.0 */
+      if (!e.createdAt && !site.leadStatus) site.leadStatus = "New";
       if (e._force) site.force = true;
       t.disabled = true; t.textContent = "Saving…";
       phStore(e._new || []).then(function (refs) {   /* 2.4.0 - the photos into IndexedDB first; the outbox keeps their keys */
@@ -870,7 +1080,38 @@ input[type=date]{min-height:44px}
     if (t.id === "srq") { S.srq = t.value; var y2 = window.scrollY; render(); window.scrollTo(0, y2); var e2 = document.getElementById("srq"); if (e2) { e2.focus(); e2.setSelectionRange(e2.value.length, e2.value.length); } return; }
     if (t.id === "sr_mobile" && S.sr) { S.sr.mobile = t.value; var sh2 = document.getElementById("srhint"); if (sh2) sh2.innerHTML = srHints(S.sr); }
     if (t.id === "f_architect" && S.sr && S.view === "srform") { S.sr.architect = t.value; var ah = document.getElementById("srarch"); if (ah) ah.innerHTML = srArchHint(S.sr); }
+    if (t.id === "f_client" && S.edit) { S.edit.client = t.value; var nb = document.getElementById("namebox"); if (nb) nb.innerHTML = nameBox(S.edit); }
+    if (t.id === "wa_txt" && S.wa) { S.wa.text = t.value; var wl = document.getElementById("wa_go"); if (wl) wl.href = waHref(); }
     if (t.id === "f_mobile" && S.edit) { S.edit.mobile = t.value; var db = document.getElementById("dupbox"); if (db) db.innerHTML = dupBox(S.edit); }
+  });
+  /* 2.6.0 - the drop-downs, visit photos, the quotation file */
+  document.addEventListener("change", function (ev) {
+    var t = ev.target, id = t.id;
+    if (id === "fl_st") { S.fst = t.value; render(); return; }
+    if (id === "fl_own") { S.fown = t.value; render(); return; }
+    if (id === "fl_area") { S.farea = t.value; render(); return; }
+    if (id === "d_st") { var s1 = siteById(t.getAttribute("data-id")); if (s1 && t.value !== stOf(s1)) { stJob(s1, { leadStatus: t.value }); toast("Status: " + t.value); } return; }
+    if (id === "d_own") { var s2 = siteById(t.getAttribute("data-id")); if (s2) { stJob(s2, { owner: t.value }); toast(t.value ? "Lead given to " + t.value : "Lead owner removed"); } return; }
+    if ((id === "v_photo" || id === "v_photo_g") && t.files && t.files.length && S.vis) {
+      grab(); var vf = Array.prototype.slice.call(t.files, 0, 12), vv = S.vis;
+      Promise.all(vf.map(shrink)).then(function (arr) { vv._new = (vv._new || []).concat(arr); render(); }).catch(function (e) { S.err = e.message; render(); });
+      return;
+    }
+    if (id === "d_file" && t.files && t.files[0]) {
+      var f = t.files[0], s3 = siteById(t.getAttribute("data-id")); if (!s3) return;
+      var isPdf = /pdf$/i.test(f.type) || /\.pdf$/i.test(f.name);
+      if (isPdf && f.size > 7 * 1048576) { toast("That PDF is over 7 MB - save it smaller and try again."); return; }
+      var rd = isPdf ? new Promise(function (ok, bad) { var r = new FileReader(); r.onload = function () { ok(String(r.result).split(",")[1]); }; r.onerror = function () { bad(new Error("That file could not be read")); }; r.readAsDataURL(f); }) : shrink(f);
+      toast("Getting the quotation ready…");
+      rd.then(function (b64) { return phPut(b64); }).then(function (ref) {
+        var dn = "Quotation - " + (s3.client || "lead") + " - " + dmy(new Date().toISOString()) + (isPdf ? ".pdf" : ".jpg");
+        var dj = { docId: nid("Q"), siteId: s3.id, name: dn, mime: isPdf ? "application/pdf" : "image/jpeg", kind: "Quotation" };
+        var q = outbox(); q.push({ doc: dj, ref: ref }); ls("outbox", q);
+        var ds = docsOf(s3); ds.push({ cid: dj.docId, name: dn, at: new Date().toISOString(), by: S.user.name }); s3.docs = JSON.stringify(ds); if (LEAD_ST.indexOf(stOf(s3)) < 4) s3.leadStatus = "Quote sent"; ls("sites", S.sites);
+        render(); toast("Quotation saved - sending…"); flush();
+      }).catch(function (e) { toast(e.message || "Not saved"); });
+      return;
+    }
   });
   document.addEventListener("change", function (ev) {
     var t = ev.target; if ((t.id !== "f_photo" && t.id !== "f_photo_g") || !t.files || !t.files.length) return;
@@ -889,6 +1130,7 @@ input[type=date]{min-height:44px}
   function grab() {
     try {
       if (S.view === "form" && S.edit) readForm();
+      else if (S.view === "wa" && S.wa) { var wt = document.getElementById("wa_txt"); if (wt) S.wa.text = wt.value; }
       else if (S.view === "visit" && S.vis) { var g2 = function (id) { var x = document.getElementById(id); return x ? x.value : undefined; }; var a1 = { v_stage: "stage", v_note: "note", f_architect: "architect", f_builder: "builder" }; Object.keys(a1).forEach(function (id) { var v = g2(id); if (v !== undefined) S.vis[a1[id]] = v; }); }
       else if (S.view === "srform" && S.sr) readSr();
     } catch (e) { }
@@ -899,7 +1141,7 @@ input[type=date]{min-height:44px}
     var snap = { u: S.user.name, at: Date.now(), view: S.view, tab: S.tab, open: S.open, filter: S.filter, q: S.q, srq: S.srq, backTo: S.backTo, edit: S.edit, vis: S.vis, sr: S.sr };
     try { localStorage.setItem(K + "resume", JSON.stringify(snap)); }
     catch (e) {   /* no room for the new photos: keep the typing at least */
-      try { var e2 = S.edit ? Object.assign({}, S.edit, { _new: [], _lostPics: (S.edit._new || []).length }) : null; localStorage.setItem(K + "resume", JSON.stringify(Object.assign({}, snap, { edit: e2 }))); } catch (e3) { }
+      try { var e2 = S.edit ? Object.assign({}, S.edit, { _new: [], _lostPics: (S.edit._new || []).length }) : null; var v2 = S.vis ? Object.assign({}, S.vis, { _new: [] }) : null; localStorage.setItem(K + "resume", JSON.stringify(Object.assign({}, snap, { edit: e2, vis: v2 }))); } catch (e3) { }
     }
   }
   var _keepT = null;
@@ -920,8 +1162,21 @@ input[type=date]{min-height:44px}
   window.addEventListener("pagehide", keepNow);
 
   /* ---------- start ---------- */
+  S.plans = ls("plans") || []; S.team = ls("team") || [];
   S.user = ls("user"); S.sites = ls("sites") || []; S.visits = ls("visits") || []; S.showroom = ls("showroom") || []; S.calls = ls("calls") || []; S.stages = ls("stages") || []; S.partners = (S.user && canMap()) ? (ls("partners") || []) : [];
   try { resume(); } catch (e) { }   /* 2.3.0 */
+  /* 2.6.0 - CALL TRACKING. A web app cannot read the phone's call log; what it can know is when he tapped Call and when he came
+     back. That gap, less a few seconds of dialling, is kept as the call's time (about). If the phone threw the page away during the
+     call, the log for that lead opens by itself when he comes back (within an hour). */
+  function dialBack() {
+    var d = ls("dial"); if (!d || !S.user || d.u !== S.user.name) return;
+    var secs = Math.round((Date.now() - d.at) / 1000) - 5; if (Date.now() - d.at > 3600000) { ls("dial", null); return; }
+    if (secs < 3) return;
+    if (S.view === "call" && S.callf && S.callf.siteId === d.siteId) { if (!S.callf.secs) { S.callf.secs = secs; render(); } return; }
+    if (S.view !== "call" && siteById(d.siteId)) { S.callf = { id: nid("C"), siteId: d.siteId, at: new Date(d.at).toISOString(), secs: secs }; S.view = "call"; render(); }
+  }
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") setTimeout(dialBack, 300); });
+  setTimeout(dialBack, 500);
   render();
   if (S.user) { flush().then(pull); }
   if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js"); } catch (e) { } }
@@ -933,7 +1188,7 @@ input[type=date]{min-height:44px}
     fetch("index.html?v=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (t) {
       var m = String(t).match(/var APP_VERSION = "([0-9.]+)"/);
       if (!m || !newer(m[1], APP_VERSION)) return;
-      if (S.view === "form" || S.view === "visit" || S.view === "srform" || S.view === "call" || S.view === "old") return;   /* 2.3.0 - any half-filled form */
+      if (S.view === "form" || S.view === "visit" || S.view === "srform" || S.view === "call" || S.view === "old" || S.view === "wa") return;   /* 2.3.0 - any half-filled form */
       if (S.flushing) return;   /* 2.4.0 - only a send in flight holds the update; items waiting are kept on the phone and go after it (a job the server kept refusing used to block every update for ever) */
       ls("updFrom", APP_VERSION); location.replace("./?u=" + Date.now());
     }).catch(function () { });
